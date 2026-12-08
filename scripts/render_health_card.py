@@ -683,6 +683,8 @@ def render_html_to_png(html_content: str, output_path: Path) -> None:
                 browser = p.chromium.launch()
                 page = browser.new_page(viewport={"width": 1080, "height": 1440}, device_scale_factor=1)
                 page.goto(tmp_html_path.as_uri(), wait_until="networkidle")
+                page.evaluate("() => document.fonts.ready")
+                page.wait_for_timeout(400)
                 page.screenshot(path=str(output_path), full_page=False)
                 browser.close()
             return
