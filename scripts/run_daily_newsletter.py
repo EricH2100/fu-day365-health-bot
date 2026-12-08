@@ -49,6 +49,55 @@ PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
 CARDS_DIR = ROOT_DIR / "cards"
 
 TEXT_MODEL = "gemini-4-hydrogen"
+CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+
+def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
+    """使用 Cloudflare Workers AI 免費層 70B 大模型（0 元免綁卡）撰寫繁體文案與 JSON。"""
+    account_id = os.getenv("CF_ACCOUNT_ID", "").strip()
+    api_token = os.getenv("CF_API_TOKEN", "").strip()
+    if not account_id or not api_token:
+        raise RuntimeError("未設定 CF_ACCOUNT_ID / CF_API_TOKEN，無法切換 Cloudflare 免費文字模型。")
+
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_TEXT_MODEL}"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+    messages = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": user_prompt})
+
+    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 1200}, timeout=60)
+    resp.raise_for_status()
+    result = resp.json().get("result", {})
+    if isinstance(result, dict):
+        choices = result.get("choices")
+        if isinstance(choices, list) and choices:
+            text = choices[0].get("message", {}).get("content", "")
+            if text:
+                return str(text).strip()
+        if result.get("response"):
+            return str(result["response"]).strip()
+    raise RuntimeError(f"Cloudflare 文字模型回傳異常：{str(result)[:200]}")
+
+
+def call_free_text_llm(client: genai.Client | None, system_instruction: str, user_prompt: str) -> str:
+    """優先嘗試 Gemini 4 Hydrogen；若遇 402/額度問題或未填 Key，自動無縫切換 Cloudflare 免費 70B 大模型。"""
+    if client is not None:
+        try:
+            kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
+            if system_instruction:
+                kwargs["system_instruction"] = system_instruction
+            interaction = client.interactions.create(**kwargs)
+            text = (interaction.output_text or "").strip()
+            if text:
+                return text
+        except Exception as exc:
+            print(f"⚠️ Gemini 文字呼叫暫時不可用，自動切換 Cloudflare 免費 70B 大模型：{exc}", file=sys.stderr)
+
+    return call_cloudflare_free_llm(system_instruction, user_prompt)
 
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 
@@ -227,7 +276,7 @@ def append_verified_citations(article_text: str, citations: list[dict[str, str]]
 
 
 def generate_daily_article(
-    client: genai.Client,
+    client: genai.Client | None,
     now_tw: datetime,
     theme: dict[str, str],
     recent_topics: str,
@@ -264,15 +313,9 @@ def generate_daily_article(
 6. 正文為連貫一段約 70～100 字的溫暖導讀，結構嚴格只留：免責聲明 → 空行 → 早安與日期＋連貫一段導讀 → 空行 → `💛 fu日常 · 陪家人一起輕鬆保養每一天`；切勿自行編造網址。
 """
 
-    interaction = client.interactions.create(
-        model=TEXT_MODEL,
-        system_instruction=system_instruction,
-        input=user_prompt,
-    )
-
-    raw_text = (interaction.output_text or "").strip()
+    raw_text = call_free_text_llm(client, system_instruction, user_prompt)
     if not raw_text:
-        raise RuntimeError("Gemini 文字模型回傳空內容。")
+        raise RuntimeError("文字模型回傳空內容。")
 
     cleaned = clean_markdown_for_line(raw_text)
     # 若未特別設定 APPEND_CITATIONS=true，保持極簡 LINE 版面不附長網址清單（文獻仍留存於 history.json 備查）
@@ -286,7 +329,7 @@ def generate_daily_article(
 
 
 def extract_card_metadata(
-    client: genai.Client,
+    client: genai.Client | None,
     article_text: str,
     theme: dict[str, str],
     fallback_title: str,
@@ -308,8 +351,7 @@ def extract_card_metadata(
 {article_text[:2500]}
 """
     try:
-        interaction = client.interactions.create(model=TEXT_MODEL, input=prompt)
-        raw = (interaction.output_text or "").strip()
+        raw = call_free_text_llm(client, "", prompt)
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
         data = json.loads(raw)
         bullets = [str(b).strip() for b in data.get("bullets", []) if str(b).strip()][:3]
@@ -435,8 +477,9 @@ def run_generate() -> None:
         return
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("缺少環境變數 GEMINI_API_KEY（可至 Google AI Studio 免費申請）。")
+    cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
+    if not api_key and not cf_ready:
+        raise RuntimeError("請至少設定 GEMINI_API_KEY 或 Cloudflare Workers AI（CF_ACCOUNT_ID / CF_API_TOKEN）。")
 
     used_urls = {
         url
@@ -448,10 +491,10 @@ def run_generate() -> None:
     pubmed_articles = fetch_pubmed_articles(theme["pubmed_query"], exclude_urls=used_urls, max_results=3)
     print(f"抓到 {len(pubmed_articles)} 篇真實 PubMed 文獻。")
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key) if api_key else None
     recent_topics = get_recent_topics_text(history, limit=30)
 
-    print(f"[{today_str}] 2/3 使用 Gemini 4 Hydrogen（免費層）生成今日 fu日常健康報 ...")
+    print(f"[{today_str}] 2/3 使用免費雲端文字模型生成今日 fu日常健康報 ...")
     article_text, title = generate_daily_article(client, now_tw, theme, recent_topics, pubmed_articles)
     print(f"文章生成完成，標題：{title}（共 {len(article_text)} 字）")
 

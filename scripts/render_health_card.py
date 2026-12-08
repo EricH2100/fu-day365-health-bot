@@ -166,9 +166,7 @@ def generate_cloudflare_cute_art(scene_prompt: str, date_str: str) -> str | None
     }
     payload = {
         "prompt": full_prompt,
-        "num_steps": 6,
-        "width": 1024,
-        "height": 704,
+        "steps": 6,
     }
 
     try:
@@ -179,7 +177,8 @@ def generate_cloudflare_cute_art(scene_prompt: str, date_str: str) -> str | None
             b64_img = resp.json().get("result", {}).get("image")
             if not b64_img:
                 return None
-            return f"data:image/png;base64,{b64_img}"
+            mime = "image/jpeg" if str(b64_img).startswith("/9j/") else "image/png"
+            return f"data:{mime};base64,{b64_img}"
         b64_img = base64.b64encode(resp.content).decode("ascii")
         mime = "image/jpeg" if "jpeg" in content_type else "image/png"
         return f"data:{mime};base64,{b64_img}"
