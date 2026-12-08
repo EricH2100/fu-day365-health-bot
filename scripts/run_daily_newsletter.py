@@ -84,20 +84,26 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
 
 
 def call_free_text_llm(client: genai.Client | None, system_instruction: str, user_prompt: str) -> str:
-    """優先嘗試 Gemini 4 Hydrogen；若遇 402/額度問題或未填 Key，自動無縫切換 Cloudflare 免費 70B 大模型。"""
-    if client is not None:
+    """預設優先使用 Cloudflare 免費 70B 大模型（0 元免綁卡）；若異常或未設定，再自動回退 Gemini。"""
+    cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
+    cf_err: Exception | None = None
+    if cf_ready:
         try:
-            kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
-            if system_instruction:
-                kwargs["system_instruction"] = system_instruction
-            interaction = client.interactions.create(**kwargs)
-            text = (interaction.output_text or "").strip()
-            if text:
-                return text
+            return call_cloudflare_free_llm(system_instruction, user_prompt)
         except Exception as exc:
-            print(f"⚠️ Gemini 文字呼叫暫時不可用，自動切換 Cloudflare 免費 70B 大模型：{exc}", file=sys.stderr)
+            cf_err = exc
+            print(f"⚠️ Cloudflare 免費 70B 模型暫時不可用，自動切換回 Gemini 備援：{exc}", file=sys.stderr)
 
-    return call_cloudflare_free_llm(system_instruction, user_prompt)
+    if client is not None:
+        kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
+        if system_instruction:
+            kwargs["system_instruction"] = system_instruction
+        interaction = client.interactions.create(**kwargs)
+        text = (interaction.output_text or "").strip()
+        if text:
+            return text
+
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}）。")
 
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 
