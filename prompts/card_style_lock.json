@@ -1,0 +1,39 @@
+{
+  "style_id": "fu-daily-cute-v1.1-senior-large-locked",
+  "locked_at": "2026-12-08",
+  "brand_name": "fu日常",
+  "forbidden_elements": [
+    "印章",
+    "朱紅方印",
+    "只做一事",
+    "只做一件事",
+    "fo.lab",
+    "fo教練"
+  ],
+  "card_layout": {
+    "aspect_ratio": "3:4",
+    "resolution": "1080x1440",
+    "engine": "HTML/CSS + Playwright (cloud) / Headless Chrome",
+    "top_left": "圓潤翻頁日曆徽章（月 / 超大日 / 星期）",
+    "top_right": "fu日常 · 每日健康報 膠囊 + 星期主題表情膠囊",
+    "center": "大圓角滿版可愛風無字繪本插畫（455px 高，保留充裕下方老人友善大字空間）",
+    "bottom_card": "暖白圓角老人友善超大字卡（52px 粗黑主標 + 3 條 44px 彩色序號重點與【關鍵詞】柔色高亮 + 底部高對比 46px 特大字『💛 今日小行動』重點框）",
+    "shorts_bottom_subtitle": "9:16 短片底部同步字幕 46px 特大深咖高對比白字",
+    "footer": "fu日常 · 陪家人一起輕鬆保養每一天"
+  },
+  "illustration_style": {
+    "theme": "溫暖療癒日系繪本可愛風（手繪淡彩水彩＋柔和色鉛筆線條）",
+    "mascot": "圓滾滾發光微笑金黃小粒線體精靈（紅撲撲臉頰、彎彎笑眼、依主題配可愛小頭帶或小道具）＋ 冒愛心熱氣的微笑溫豆漿杯",
+    "palette": "奶油暖陽馬卡龍低飽和溫柔色系（依週一～週日切換 7 套療癒色盤）",
+    "text_in_art": "STRICTLY NONE（插畫內嚴禁任何文字、數字或浮水印）"
+  },
+  "voice_lock": {
+    "label": "台灣曉臻・軟萌小小朋友童音（04 版）",
+    "engine": "edge-tts (0元免費免Key)",
+    "voice": "zh-TW-HsiaoChenNeural",
+    "pitch": "+42Hz",
+    "rate": "+5%",
+    "accent": "純純正正台灣口音（zh-TW）"
+  },
+  "reference_preview": "cards/preview_2026-12-08_cute.png"
+}

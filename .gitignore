@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+data/latest_payload.json
+cards/preview_*
+cards/sample_*
+cards/meta_*
+cards/fu_daily_shorts_*
+cards/voice_samples/
+cards/tw_voice_samples/
+
+

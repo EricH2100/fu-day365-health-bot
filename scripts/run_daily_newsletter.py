@@ -1,0 +1,579 @@
+#!/usr/bin/env python3
+"""fu日常｜每日粒線體與健康知識報：100% 0 元全雲端可愛風圖文推播腳本（零本地模型）。
+
+全雲端 0 元架構：
+  1. PubMed 官方免費 API      -> 每日即時抓取最新真實醫學文獻與網址（0 元、免 Key）
+  2. Gemini 4 Hydrogen 免費層 -> 撰寫長輩友善健康日報 + 提煉圖卡重點與可愛風插圖場景（0 元）
+  3. Cloudflare Workers AI    -> 免費雲端 Flux 每天畫一張全新「可愛風無字繪本插畫」（0 元）
+     + 雲端 Playwright 排版   -> 合成 1080x1440 (3:4) 可愛日曆健康卡（100% 繁體零錯字、無印章）
+  4. LINE Messaging API       -> 同一次請求發送 [3:4 可愛圖卡 + 文字日報]（6 位家人內每月免費）
+
+支援執行模式：
+  - --mode generate : 生成文章與 3:4 可愛風圖卡，寫入 data/latest_payload.json 與 data/history.json
+  - --mode send     : 讀取 data/latest_payload.json，驗證圖卡外鏈 200 OK 後推播到 LINE
+  - --mode all      : 一次執行 generate + send（適合本地 DRY_RUN 預覽）
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import requests
+from dotenv import load_dotenv
+from google import genai
+
+try:
+    from zoneinfo import ZoneInfo
+
+    TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+except Exception:
+    TAIPEI_TZ = timezone(timedelta(hours=8))
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+
+from render_health_card import render_cute_health_card  # noqa: E402
+
+PROMPT_PATH = ROOT_DIR / "prompts" / "health_skill.md"
+HISTORY_PATH = ROOT_DIR / "data" / "history.json"
+PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
+CARDS_DIR = ROOT_DIR / "cards"
+
+TEXT_MODEL = "gemini-4-hydrogen"
+
+WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
+
+WEEKDAY_THEMES = {
+    0: {
+        "tag": "週一｜飲食與斷食",
+        "focus": "粒線體重編、溫和 12-14 小時隔夜斷食、去五辛純淨全素飲食、餐後血糖平穩與代謝指標（如 HOMA-IR、HbA1c）。",
+        "pubmed_query": "(mitochondria OR mitochondrial) AND (intermittent fasting OR plant-based diet OR glycemic control)",
+        "default_scene": "an adorable chubby glowing golden mitochondrion mascot smiling happily beside a cute wooden bowl of fresh leafy greens, a smiling steaming cup of warm soy milk, and a cute round pastel wooden clock",
+    },
+    1: {
+        "tag": "週二｜運動與肌肉",
+        "focus": "超慢跑（Zone 2 低強度有氧）、肌少症預防、骨骼肌粒線體新生與日常柔和律動。",
+        "pubmed_query": "(mitochondria OR mitochondrial biogenesis) AND (aerobic exercise OR walking OR sarcopenia)",
+        "default_scene": "a cute chubby glowing golden mitochondrion wearing a pastel mint headband joyfully doing slow jogging on a sunlit wooden park path with sprouting little green leaves and a cheering smiling soy milk cup",
+    },
+    2: {
+        "tag": "週三｜睡眠與壓力",
+        "focus": "晝夜節律、自律神經平衡、深層睡眠對細胞粒線體修復的幫助、睡前溫和放鬆習慣。",
+        "pubmed_query": "(mitochondria OR mitochondrial) AND (sleep quality OR circadian rhythm OR stress)",
+        "default_scene": "an adorable chubby glowing golden mitochondrion peacefully napping on a fluffy pastel cloud under a friendly crescent moon and tiny stars beside a cozy warm herbal teacup",
+    },
+    3: {
+        "tag": "週四｜大腦與神經",
+        "focus": "腦部粒線體能量代謝、記憶力與專注力保養、神經抗發炎、植物性好油脂（如亞麻仁油、核桃、藻油 DHA）。",
+        "pubmed_query": "(mitochondria OR mitochondrial) AND (brain aging OR neuroprotection OR cognitive health)",
+        "default_scene": "a cute chubby glowing golden mitochondrion wearing tiny round glasses cheerfully holding a glowing warm lightbulb surrounded by cute happy walnuts and pastel ginkgo leaves",
+    },
+    4: {
+        "tag": "週五｜皮膚與抗老化",
+        "focus": "細胞粒線體抗老化機制、抗氧化防禦、反式白藜蘆醇與 Amla 印度醋栗植萃保養、溫和防曬與內外平衡。",
+        "pubmed_query": "(mitochondria OR mitochondrial) AND (resveratrol OR skin aging OR antioxidant)",
+        "default_scene": "a cute glowing rosy-cheeked golden mitochondrion happily hugging fresh green Amla gooseberries and botanical leaves beside a smiling warm soy milk cup in soft morning light",
+    },
+    5: {
+        "tag": "週末｜前沿科學與特殊保養",
+        "focus": "近期最新發表的粒線體基礎醫學或長壽前沿研究，並以日常親證視角強調基礎生活勝過昂貴黑科技。",
+        "pubmed_query": "(mitochondrial dynamics OR mitophagy) AND (longevity OR healthy aging)",
+        "default_scene": "a cute chubby glowing golden mitochondrion wearing a tiny straw hat happily exploring a sunny pastel herb garden with a cute magnifying glass and smiling teacup",
+    },
+    6: {
+        "tag": "週末｜前沿科學與特殊保養",
+        "focus": "近期最新發表的粒線體基礎醫學、營養保健或細胞自噬前沿研究，轉化為長輩在家就能安心實踐的小習慣。",
+        "pubmed_query": "(mitochondria OR autophagy) AND (healthy aging OR lifestyle intervention)",
+        "default_scene": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling soy milk mug, tiny butterflies, and fresh green sprouts",
+    },
+}
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def load_history() -> dict[str, Any]:
+    if not HISTORY_PATH.exists():
+        return {"entries": []}
+    try:
+        return json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {"entries": []}
+
+
+def save_history(history: dict[str, Any]) -> None:
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    history["entries"] = history.get("entries", [])[-180:]
+    HISTORY_PATH.write_text(
+        json.dumps(history, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def get_recent_topics_text(history: dict[str, Any], limit: int = 30) -> str:
+    entries = history.get("entries", [])[-limit:]
+    if not entries:
+        return "（目前尚無歷史紀錄，這是第一期發刊。）"
+    return "\n".join(
+        f"- {item.get('date')}｜{item.get('tag', '')}：{item.get('title', '')}"
+        for item in entries
+    )
+
+
+def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int = 3) -> list[dict[str, str]]:
+    """使用美國國家醫學圖書館 PubMed 官方免費 API 抓取最新真實文獻（0 元、免 Key）。"""
+    base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+    try:
+        search_resp = requests.get(
+            f"{base}/esearch.fcgi",
+            params={
+                "db": "pubmed",
+                "term": query,
+                "retmode": "json",
+                "sort": "pub+date",
+                "retmax": 12,
+            },
+            timeout=15,
+        )
+        search_resp.raise_for_status()
+        id_list = search_resp.json().get("esearchresult", {}).get("idlist", [])
+        if not id_list:
+            return []
+
+        summary_resp = requests.get(
+            f"{base}/esummary.fcgi",
+            params={
+                "db": "pubmed",
+                "id": ",".join(id_list),
+                "retmode": "json",
+            },
+            timeout=15,
+        )
+        summary_resp.raise_for_status()
+        result_map = summary_resp.json().get("result", {})
+
+        articles: list[dict[str, str]] = []
+        for pmid in id_list:
+            item = result_map.get(pmid)
+            if not isinstance(item, dict):
+                continue
+            url = f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
+            if url in exclude_urls:
+                continue
+            title = str(item.get("title") or "").strip().rstrip(".")
+            pubdate = str(item.get("pubdate") or "").strip()
+            source = str(item.get("fulljournalname") or item.get("source") or "PubMed").strip()
+            if title:
+                articles.append(
+                    {
+                        "pmid": pmid,
+                        "title": title,
+                        "journal": source,
+                        "pubdate": pubdate,
+                        "url": url,
+                    }
+                )
+            if len(articles) >= max_results:
+                break
+        return articles
+    except Exception as exc:
+        print(f"⚠️ PubMed 免費文獻抓取暫時失敗，改由模型基礎知識生成：{exc}", file=sys.stderr)
+        return []
+
+
+def clean_markdown_for_line(text: str) -> str:
+    cleaned = text.strip()
+    cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r"\1\n🔗 \2", cleaned)
+    cleaned = cleaned.replace("**", "").replace("__", "").replace("`", "")
+    cleaned = re.sub(r"(?m)^#{1,6}\s*", "", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def extract_title(article_text: str, fallback: str) -> str:
+    for line in article_text.splitlines():
+        s = line.strip()
+        if "】" in s and any(k in s for k in ["週一", "週二", "週三", "週四", "週五", "週末"]):
+            after = s.split("】", 1)[1].strip()
+            if after:
+                return after[:60]
+    return fallback
+
+
+def append_verified_citations(article_text: str, citations: list[dict[str, str]]) -> str:
+    if not citations:
+        return article_text
+    marker = "📖 今日參考文獻與資料來源"
+    base_text = article_text.split(marker, 1)[0].rstrip() if marker in article_text else article_text.rstrip()
+    ref_lines = ["", "", marker]
+    for idx, cite in enumerate(citations, start=1):
+        meta = f"（{cite['journal']}, {cite['pubdate']}）" if cite.get("journal") else ""
+        ref_lines.append(f"{idx}. {cite['title']}{meta}")
+        ref_lines.append(f"🔗 {cite['url']}")
+    return base_text + "\n" + "\n".join(ref_lines)
+
+
+def generate_daily_article(
+    client: genai.Client,
+    now_tw: datetime,
+    theme: dict[str, str],
+    recent_topics: str,
+    pubmed_articles: list[dict[str, str]],
+) -> tuple[str, str]:
+    """使用 Gemini 4 Hydrogen Free Tier（0 元）生成今日 fu日常家庭健康知識報。"""
+    system_instruction = PROMPT_PATH.read_text(encoding="utf-8")
+    date_label = f"{now_tw.year}年{now_tw.month}月{now_tw.day}日"
+
+    if pubmed_articles:
+        refs_context = "\n".join(
+            f"- 標題：{a['title']}｜期刊：{a['journal']}｜日期：{a['pubdate']}｜網址：{a['url']}"
+            for a in pubmed_articles
+        )
+    else:
+        refs_context = "（今日未取得外部文獻清單，請以穩健、已被醫學界廣泛證實的基礎衛教知識撰寫，切勿編造網址。）"
+
+    user_prompt = f"""今天是 {date_label}。
+今日星期主題標籤：{theme['tag']}
+今日撰寫焦點：{theme['focus']}
+
+以下是系統今天從美國國家醫學圖書館 PubMed 即時抓回來的真實最新文獻，請挑選其中 1～2 篇最適合家人閱讀的重點，用白話翻譯並融入「fu日常」家庭健康報的日常建議中：
+{refs_context}
+
+以下是最近 30 天已經發過的主題，請務必避開重複的切入角度：
+{recent_topics}
+
+重要提醒：
+1. 全程使用台灣繁體中文，長輩友善排版，短句換行、段落留白清楚。
+2. 嚴禁使用 Markdown 星號 `**` 或井號 `#`。
+3. 頻道名稱為「fu日常」，請勿提及舊名稱（如 fo.lab 或 只做一件事）。
+4. 開頭一定要放 `⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。`
+5. 不要重複寫出 `【星期主題】標題`（因為 3:4 圖卡上已經有大標題了），正文緊接在 `今天是 {date_label}` 的下一行即可。
+6. 正文為連貫一段約 70～100 字的溫暖導讀，結構嚴格只留：免責聲明 → 空行 → 早安與日期＋連貫一段導讀 → 空行 → `💛 fu日常 · 陪家人一起輕鬆保養每一天`；切勿自行編造網址。
+"""
+
+    interaction = client.interactions.create(
+        model=TEXT_MODEL,
+        system_instruction=system_instruction,
+        input=user_prompt,
+    )
+
+    raw_text = (interaction.output_text or "").strip()
+    if not raw_text:
+        raise RuntimeError("Gemini 文字模型回傳空內容。")
+
+    cleaned = clean_markdown_for_line(raw_text)
+    # 若未特別設定 APPEND_CITATIONS=true，保持極簡 LINE 版面不附長網址清單（文獻仍留存於 history.json 備查）
+    final_article = (
+        append_verified_citations(cleaned, pubmed_articles)
+        if env_bool("APPEND_CITATIONS", default=False)
+        else cleaned
+    )
+    title = extract_title(final_article, fallback=theme["tag"])
+    return final_article, title
+
+
+def extract_card_metadata(
+    client: genai.Client,
+    article_text: str,
+    theme: dict[str, str],
+    fallback_title: str,
+) -> dict[str, Any]:
+    """使用 Gemini Free Tier 提煉可愛圖卡的大字標題、3 條帶【高亮詞】重點、今日小行動與可愛繪本插畫英文場景。"""
+    prompt = f"""請根據以下「fu日常」健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（純 JSON，不要加 ```json）：
+{{
+  "title": "10～14 字以內親切吸睛的主標題（台灣繁體中文）",
+  "bullets": [
+    "第 1 條重點（10～15 字，請把最關鍵的 1 個詞或數字用【】框起來方便高亮，例如：飯後原地【超慢跑 15 分鐘】穩血糖）",
+    "第 2 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）",
+    "第 3 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）"
+  ],
+  "action_tip": "12～18 字以內的親切日常小行動（例如：今晚看電視時，輕鬆原地超慢跑 10 分鐘）",
+  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props (warm soy milk cup, fresh veggies, running path, cozy blanket, etc.). Strictly NO text."
+}}
+
+今日健康日報：
+{article_text[:2500]}
+"""
+    try:
+        interaction = client.interactions.create(model=TEXT_MODEL, input=prompt)
+        raw = (interaction.output_text or "").strip()
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
+        data = json.loads(raw)
+        bullets = [str(b).strip() for b in data.get("bullets", []) if str(b).strip()][:3]
+        return {
+            "title": str(data.get("title") or fallback_title).strip()[:18],
+            "bullets": bullets or [
+                "規律【超慢跑 15 分鐘】喚醒細胞活力",
+                "【去五辛純淨全素】讓身體少負擔",
+                "【40–50°C 溫豆漿】搭植萃好吸收",
+            ],
+            "action_tip": str(data.get("action_tip") or "今天飯後輕鬆散步或超慢跑 10 分鐘").strip()[:22],
+            "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
+        }
+    except Exception as exc:
+        print(f"⚠️ 提煉圖卡摘要失敗，改用預設欄位：{exc}", file=sys.stderr)
+        return {
+            "title": fallback_title[:18],
+            "bullets": [
+                "規律【超慢跑 15 分鐘】喚醒細胞活力",
+                "【去五辛純淨全素】讓身體少負擔",
+                "【40–50°C 溫豆漿】搭植萃好吸收",
+            ],
+            "action_tip": "今天飯後輕鬆散步或超慢跑 10 分鐘",
+            "scene_prompt": theme["default_scene"],
+        }
+
+
+def build_public_image_url(relative_card_path: str) -> str:
+    custom_base = os.getenv("IMAGE_BASE_URL", "").strip().rstrip("/")
+    if custom_base:
+        return f"{custom_base}/{relative_card_path.lstrip('/')}"
+    github_repo = os.getenv("GITHUB_REPOSITORY", "").strip()
+    github_ref = os.getenv("GITHUB_REF_NAME", "main").strip() or "main"
+    if github_repo:
+        encoded_path = urllib.parse.quote(relative_card_path.lstrip("/"))
+        return f"https://raw.githubusercontent.com/{github_repo}/{github_ref}/{encoded_path}"
+    return ""
+
+
+def wait_for_image_url_ready(url: str, max_attempts: int = 8, delay_seconds: int = 3) -> bool:
+    if not url.startswith("https://"):
+        return False
+    for attempt in range(1, max_attempts + 1):
+        try:
+            resp = requests.head(url, timeout=10, allow_redirects=True)
+            content_type = resp.headers.get("Content-Type", "")
+            if resp.status_code == 200 and ("image" in content_type or "octet-stream" in content_type):
+                return True
+            print(f"[等待圖卡生效 {attempt}/{max_attempts}] status={resp.status_code}, type={content_type}")
+        except requests.RequestException as exc:
+            print(f"[等待圖卡生效 {attempt}/{max_attempts}] 請求異常: {exc}")
+        time.sleep(delay_seconds)
+    return False
+
+
+def split_text_for_line(text: str, max_len: int = 4500) -> list[str]:
+    if len(text) <= max_len:
+        return [text]
+    chunks: list[str] = []
+    current = ""
+    for paragraph in text.split("\n\n"):
+        candidate = f"{current}\n\n{paragraph}".strip() if current else paragraph
+        if len(candidate) <= max_len:
+            current = candidate
+        else:
+            if current:
+                chunks.append(current)
+            current = paragraph[:max_len]
+    if current:
+        chunks.append(current)
+    return chunks[:4]
+
+
+def send_line_messages(messages: list[dict[str, Any]], target_id: str | None = None) -> None:
+    token = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("缺少環境變數 LINE_CHANNEL_ACCESS_TOKEN。")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    if target_id:
+        endpoint = "https://api.line.me/v2/bot/message/push"
+        payload: dict[str, Any] = {"to": target_id, "messages": messages[:5]}
+    else:
+        endpoint = "https://api.line.me/v2/bot/message/broadcast"
+        payload = {"messages": messages[:5]}
+
+    resp = requests.post(endpoint, headers=headers, json=payload, timeout=30)
+    if resp.status_code >= 400:
+        raise RuntimeError(f"LINE API 回傳錯誤 {resp.status_code}: {resp.text}")
+
+
+def notify_admin_error(error_message: str) -> None:
+    admin_id = os.getenv("LINE_ADMIN_USER_ID", "").strip()
+    token = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
+    if not admin_id or not token:
+        return
+    try:
+        send_line_messages(
+            messages=[{"type": "text", "text": f"⚠️ fu日常每日健康報自動發送異常通知：\n{error_message[:800]}"}],
+            target_id=admin_id,
+        )
+    except Exception as exc:
+        print(f"發送管理員錯誤通知失敗: {exc}", file=sys.stderr)
+
+
+def run_generate() -> None:
+    now_tw = datetime.now(TAIPEI_TZ)
+    today_str = now_tw.strftime("%Y-%m-%d")
+    theme = WEEKDAY_THEMES[now_tw.weekday()]
+
+    history = load_history()
+    force_run = env_bool("FORCE_RUN", default=False)
+    already_sent = any(e.get("date") == today_str for e in history.get("entries", []))
+    if already_sent and not force_run:
+        print(f"今日（{today_str}）已產生過日報，略過重複生成。若需強制重發請設 FORCE_RUN=true。")
+        PAYLOAD_PATH.parent.mkdir(parents=True, exist_ok=True)
+        PAYLOAD_PATH.write_text(
+            json.dumps({"date": today_str, "skipped": True}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("缺少環境變數 GEMINI_API_KEY（可至 Google AI Studio 免費申請）。")
+
+    used_urls = {
+        url
+        for entry in history.get("entries", [])[-30:]
+        for url in entry.get("urls", [])
+    }
+
+    print(f"[{today_str}] 1/3 透過 PubMed 官方免費 API 抓取「{theme['tag']}」最新文獻 ...")
+    pubmed_articles = fetch_pubmed_articles(theme["pubmed_query"], exclude_urls=used_urls, max_results=3)
+    print(f"抓到 {len(pubmed_articles)} 篇真實 PubMed 文獻。")
+
+    client = genai.Client(api_key=api_key)
+    recent_topics = get_recent_topics_text(history, limit=30)
+
+    print(f"[{today_str}] 2/3 使用 Gemini 4 Hydrogen（免費層）生成今日 fu日常健康報 ...")
+    article_text, title = generate_daily_article(client, now_tw, theme, recent_topics, pubmed_articles)
+    print(f"文章生成完成，標題：{title}（共 {len(article_text)} 字）")
+
+    card_rel_path = ""
+    if env_bool("ENABLE_IMAGE", default=True):
+        try:
+            print(f"[{today_str}] 3/3 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
+            card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
+            title = card_meta["title"]
+            card_file = CARDS_DIR / f"{today_str}.png"
+            _, art_source = render_cute_health_card(
+                date_str=today_str,
+                weekday_idx=now_tw.weekday(),
+                header=theme["tag"],
+                title=card_meta["title"],
+                bullets=card_meta["bullets"],
+                action_tip=card_meta["action_tip"],
+                scene_prompt=card_meta["scene_prompt"],
+                output_path=card_file,
+            )
+            card_rel_path = f"cards/{today_str}.png"
+            print(f"圖卡渲染完成：{card_rel_path}（插畫來源：{art_source}）")
+        except Exception as exc:
+            print(f"⚠️ 圖卡製作失敗，自動降級為純文字推播：{exc}", file=sys.stderr)
+
+    payload = {
+        "date": today_str,
+        "skipped": False,
+        "tag": theme["tag"],
+        "title": title,
+        "article_text": article_text,
+        "card_rel_path": card_rel_path,
+        "urls": [a["url"] for a in pubmed_articles],
+    }
+    PAYLOAD_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PAYLOAD_PATH.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    entries = [e for e in history.get("entries", []) if e.get("date") != today_str]
+    entries.append(
+        {
+            "date": today_str,
+            "tag": theme["tag"],
+            "title": title,
+            "urls": payload["urls"],
+        }
+    )
+    history["entries"] = entries
+    save_history(history)
+    print("已更新 data/history.json 與 data/latest_payload.json。")
+
+
+def run_send() -> None:
+    if not PAYLOAD_PATH.exists():
+        raise RuntimeError("找不到 data/latest_payload.json，請先執行 --mode generate。")
+
+    payload = json.loads(PAYLOAD_PATH.read_text(encoding="utf-8"))
+    if payload.get("skipped"):
+        print(f"今日（{payload.get('date')}）標記為略過，不重複推播。")
+        return
+
+    article_text: str = payload["article_text"]
+    card_rel_path: str = payload.get("card_rel_path", "")
+    dry_run = env_bool("DRY_RUN", default=False)
+
+    messages: list[dict[str, Any]] = []
+    if card_rel_path and env_bool("ENABLE_IMAGE", default=True):
+        image_url = build_public_image_url(card_rel_path)
+        if dry_run:
+            print(f"[DRY_RUN] 已產出圖卡：{card_rel_path}（上線後外鏈：{image_url or '自動使用 GitHub Raw URL'}）")
+        elif image_url and wait_for_image_url_ready(image_url):
+            messages.append(
+                {
+                    "type": "image",
+                    "originalContentUrl": image_url,
+                    "previewImageUrl": image_url,
+                }
+            )
+            print(f"圖卡外鏈驗證通過：{image_url}")
+        else:
+            print(f"⚠️ 圖卡外鏈尚未公開可存取（{image_url}），自動降級為純文字推播。")
+
+    for chunk in split_text_for_line(article_text):
+        messages.append({"type": "text", "text": chunk})
+
+    if dry_run:
+        print("\n========== [DRY_RUN] fu日常 LINE 免費圖文版預覽 ==========\n")
+        print(article_text)
+        print("\n==========================================================\n")
+        return
+
+    target_id = os.getenv("LINE_TARGET_ID", "").strip() or None
+    mode_label = f"Push ({target_id[:6]}...)" if target_id else "Broadcast（所有已加好友的家人）"
+    print(f"正在透過 LINE Messaging API 發送（{mode_label}，共 {len(messages)} 則氣泡）...")
+    send_line_messages(messages=messages, target_id=target_id)
+    print("✅ fu日常 LINE 每日健康知識報（0 元可愛圖文版）發送成功！")
+
+
+def main() -> None:
+    load_dotenv(ROOT_DIR / ".env")
+    parser = argparse.ArgumentParser(description="fu日常｜每日粒線體與健康知識報自動發送腳本（100% 0 元全雲端可愛圖文版）")
+    parser.add_argument(
+        "--mode",
+        choices=["generate", "send", "all"],
+        default="all",
+        help="執行模式：generate（僅生成）、send（僅推播）、all（生成並推播）",
+    )
+    args = parser.parse_args()
+
+    try:
+        if args.mode in {"generate", "all"}:
+            run_generate()
+        if args.mode in {"send", "all"}:
+            run_send()
+    except Exception as exc:
+        print(f"❌ 執行失敗：{exc}", file=sys.stderr)
+        if not env_bool("DRY_RUN", default=False):
+            notify_admin_error(str(exc))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

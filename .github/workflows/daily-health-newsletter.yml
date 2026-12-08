@@ -1,0 +1,88 @@
+name: fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)
+
+on:
+  schedule:
+    # 台灣時間（UTC+8）每天早上 07:55 觸發（= UTC 23:55）
+    # 避開全球 UTC 00:00 整點排程擁堵，約 08:00 準時送達家人 LINE
+    - cron: "55 23 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "僅預覽生成結果，不實際發送到 LINE（測試用）"
+        required: false
+        default: false
+        type: boolean
+      force_run:
+        description: "若今日已發送過，是否強制重新生成並發送"
+        required: false
+        default: false
+        type: boolean
+      enable_image:
+        description: "是否同時生成並發送 3:4 可愛風健康圖卡"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  publish-daily-health:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Traditional Chinese fonts (Noto Sans CJK)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies & Chromium for cloud HTML card rendering
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Generate today's fu日常 newsletter & 0-cost cloud cute card
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}
+          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+        run: python scripts/run_daily_newsletter.py --mode generate
+
+      - name: Commit & push generated card and history
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.json cards/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish fu日常 daily health newsletter $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git push
+          else
+            echo "No new card or history changes to commit."
+          fi
+
+      - name: Send newsletter & cute card to LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          IMAGE_BASE_URL: ${{ secrets.IMAGE_BASE_URL }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+        run: python scripts/run_daily_newsletter.py --mode send
