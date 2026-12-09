@@ -73,6 +73,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY_STATUS: ${{ secrets.YT_PRIVACY_STATUS || 'private' }}
+          YT_PLAYLIST_TITLE: "每日健康報"
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: |
           python scripts/build_cloud_shorts.py

@@ -6,6 +6,8 @@
   - YT_CLIENT_SECRET
   - YT_REFRESH_TOKEN
   - YT_PRIVACY_STATUS（可選，預設 private 私人草稿；通過審核後可改 public）
+  - YT_PLAYLIST_TITLE（可選，預設「每日健康報」，自動搜尋或建立播放清單並加入）
+  - YT_PLAYLIST_ID（可選，若指定則直接使用該播放清單 ID）
 
 若尚未設定 YT_REFRESH_TOKEN，腳本會優雅略過（exit 0），絕不影響原本的 LINE 推播流程。
 """
@@ -37,6 +39,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
 ARCHIVE_DIR = ROOT_DIR / "archive"
 DEFAULT_MP4_PATH = ROOT_DIR / "data" / "latest_shorts.mp4"
+DEFAULT_PLAYLIST_TITLE = "每日健康報"
 
 
 def refresh_youtube_access_token(client_id: str, client_secret: str, refresh_token: str) -> str:
@@ -119,6 +122,107 @@ def upload_video_resumable(
     return up_resp.json()
 
 
+def find_or_create_playlist(access_token: str, playlist_title: str) -> tuple[str, str]:
+    """在頻道中搜尋同名播放清單；若找不到則自動建立一個新的公開播放清單。"""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    target = playlist_title.strip()
+    fuzzy_match: tuple[str, str] | None = None
+    page_token: str | None = None
+
+    while True:
+        params: dict[str, Any] = {
+            "part": "snippet",
+            "mine": "true",
+            "maxResults": 50,
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        resp = requests.get(
+            "https://www.googleapis.com/youtube/v3/playlists",
+            headers=headers,
+            params=params,
+            timeout=20,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"查詢 YouTube 播放清單失敗 ({resp.status_code}): {resp.text}")
+        data = resp.json()
+        for item in data.get("items", []):
+            pid = str(item.get("id", "")).strip()
+            ptitle = str((item.get("snippet") or {}).get("title", "")).strip()
+            if not pid:
+                continue
+            if ptitle == target:
+                return pid, ptitle
+            if fuzzy_match is None and target and target in ptitle:
+                fuzzy_match = (pid, ptitle)
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+
+    if fuzzy_match is not None:
+        return fuzzy_match
+
+    # 頻道尚未建立該清單，自動新建一個公開播放清單
+    create_resp = requests.post(
+        "https://www.googleapis.com/youtube/v3/playlists?part=snippet,status",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json; charset=UTF-8",
+        },
+        json={
+            "snippet": {
+                "title": target,
+                "description": "fu日常｜每日健康報 9:16 可愛圖文短片合輯，陪家人一起輕鬆保養每一天。",
+                "defaultLanguage": "zh-TW",
+            },
+            "status": {
+                "privacyStatus": "public",
+            },
+        },
+        timeout=20,
+    )
+    if create_resp.status_code >= 400:
+        raise RuntimeError(f"建立 YouTube 播放清單失敗 ({create_resp.status_code}): {create_resp.text}")
+    created = create_resp.json()
+    return str(created.get("id", "")), target
+
+
+def add_video_to_playlist(access_token: str, playlist_id: str, video_id: str) -> dict[str, Any]:
+    """將指定影片加入指定 YouTube 播放清單。"""
+    resp = requests.post(
+        "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json; charset=UTF-8",
+        },
+        json={
+            "snippet": {
+                "playlistId": playlist_id,
+                "resourceId": {
+                    "kind": "youtube#video",
+                    "videoId": video_id,
+                },
+            }
+        },
+        timeout=20,
+    )
+    if resp.status_code >= 400:
+        raise RuntimeError(f"加入 YouTube 播放清單失敗 ({resp.status_code}): {resp.text}")
+    return resp.json()
+
+
+def assign_video_to_target_playlist(access_token: str, video_id: str) -> tuple[str, str]:
+    """依環境變數 YT_PLAYLIST_ID 或 YT_PLAYLIST_TITLE（預設「每日健康報」）將影片加入清單。"""
+    playlist_id = os.getenv("YT_PLAYLIST_ID", "").strip()
+    playlist_title = os.getenv("YT_PLAYLIST_TITLE", DEFAULT_PLAYLIST_TITLE).strip() or DEFAULT_PLAYLIST_TITLE
+    if playlist_id:
+        resolved_title = playlist_title
+    else:
+        playlist_id, resolved_title = find_or_create_playlist(access_token, playlist_title)
+    add_video_to_playlist(access_token, playlist_id, video_id)
+    return playlist_id, resolved_title
+
+
 def build_youtube_metadata(payload: dict[str, Any]) -> tuple[str, str, list[str]]:
     raw_title = str(payload.get("title") or "每日健康小知識").strip().rstrip("！!")
     category = str(payload.get("category") or "每日健康").strip()
@@ -160,6 +264,14 @@ def main() -> None:
         print("[DRY_RUN] 測試模式略過實際上傳 YouTube。")
         return
 
+    # 支援直接把已上傳的影片補加到播放清單：python scripts/upload_to_youtube.py --add-existing <VIDEO_ID>
+    if len(sys.argv) >= 3 and sys.argv[1] == "--add-existing":
+        existing_video_id = sys.argv[2].strip()
+        access_token = refresh_youtube_access_token(client_id, client_secret, refresh_token)
+        pid, ptitle = assign_video_to_target_playlist(access_token, existing_video_id)
+        print(f"✅ 已將影片 {existing_video_id} 加入播放清單「{ptitle}」（ID：{pid}）！", flush=True)
+        return
+
     mp4_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_MP4_PATH
     if not mp4_path.exists():
         print(f"找不到短片檔案 {mp4_path}，略過 YouTube 上傳。")
@@ -189,7 +301,16 @@ def main() -> None:
     shorts_url = f"https://youtube.com/shorts/{video_id}" if video_id else ""
     print(f"✅ YouTube Shorts 上傳成功！網址：{shorts_url}（狀態：{privacy}）", flush=True)
 
-    # 將 YouTube Shorts 網址回寫至當日 archive/YYYY-MM-DD.json（供 Obsidian 同步保存）
+    playlist_id = ""
+    playlist_title = ""
+    if video_id:
+        try:
+            playlist_id, playlist_title = assign_video_to_target_playlist(access_token, video_id)
+            print(f"✅ 已自動加入播放清單「{playlist_title}」（ID：{playlist_id}）", flush=True)
+        except Exception as exc:
+            print(f"⚠️ 影片已上傳成功，但加入播放清單失敗（請確認授權已包含 youtube 清單權限）：{exc}", flush=True)
+
+    # 將 YouTube Shorts 網址與播放清單資訊回寫至當日 archive/YYYY-MM-DD.json（供 Obsidian 同步保存）
     date_str = str(payload.get("date") or "").strip()
     if date_str and shorts_url:
         arch_path = ARCHIVE_DIR / f"{date_str}.json"
@@ -197,6 +318,9 @@ def main() -> None:
             arch_data = json.loads(arch_path.read_text(encoding="utf-8"))
             arch_data["youtube_shorts_url"] = shorts_url
             arch_data["youtube_privacy"] = privacy
+            if playlist_id:
+                arch_data["youtube_playlist_id"] = playlist_id
+                arch_data["youtube_playlist_title"] = playlist_title
             arch_path.write_text(json.dumps(arch_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
