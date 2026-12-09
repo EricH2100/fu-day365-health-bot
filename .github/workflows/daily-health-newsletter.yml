@@ -2,9 +2,9 @@ name: fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)
 
 on:
   schedule:
-    # 台灣時間（UTC+8）每天早上 07:55 觸發（= UTC 23:55）
-    # 避開全球 UTC 00:00 整點排程擁堵，約 08:00 準時送達家人 LINE
-    - cron: "55 23 * * *"
+    # 主鬧鐘改由 Cloudflare Workers 每天台灣時間 07:58 毫秒級精準觸發 workflow_dispatch（0 丟單）
+    # 這裡保留一個冷門錯峰兜底鬧鐘（台灣 08:07 = UTC 00:07），若已發過會自動去重跳過
+    - cron: "7 0 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -64,17 +64,17 @@ jobs:
           ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
         run: python scripts/run_daily_newsletter.py --mode generate
 
-      - name: Commit & push generated card and history
+      - name: Commit & push generated card, archive and history
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json cards/
+          git add data/history.json cards/ archive/
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish fu日常 daily health newsletter $(TZ=Asia/Taipei date +%Y-%m-%d)"
             git push
           else
-            echo "No new card or history changes to commit."
+            echo "No new card, archive or history changes to commit."
           fi
 
       - name: Send newsletter & cute card to LINE

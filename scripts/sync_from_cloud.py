@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""fu日常｜Mac 本機自動同步腳本（零金鑰、開機／定時靜默執行）。
+
+功能：
+  自動檢查 GitHub 公開倉庫 EricH2100/fu-day365-health-bot 的 archive/ 目錄，
+  將雲端每日自動生成的 3:4 可愛風健康圖卡與極簡早安報增量下載回本機，並同時歸檔至：
+    1. Obsidian：200健康/210 fu日常每日健康報/<當日標題>/（標題命名不帶日期＋類別 Tag＋自動更新 INDEX.md）
+    2. 桌面資料夾：Desktop/短片/fu日常/<當日標題>/（圖卡＋文案素材）
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import requests
+
+REPO = "EricH2100/fu-day365-health-bot"
+BRANCH = "main"
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+STATE_FILE = ROOT_DIR / "data" / "local_synced_dates.json"
+OBSIDIAN_BASE = Path(
+    "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/200健康/210 fu日常每日健康報"
+)
+DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/fu日常")
+
+
+def sanitize_title(title: str, fallback: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|！!？?。，,\n\r\t]+', "", title).strip()
+    return cleaned[:40] or fallback
+
+
+def load_synced_dates() -> set[str]:
+    if not STATE_FILE.exists():
+        return set()
+    try:
+        return set(json.loads(STATE_FILE.read_text(encoding="utf-8")).get("synced_dates", []))
+    except Exception:
+        return set()
+
+
+def save_synced_dates(dates: set[str]) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(
+        json.dumps({"synced_dates": sorted(dates)}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def fetch_remote_archive_list() -> list[dict[str, Any]]:
+    url = f"https://api.github.com/repos/{REPO}/contents/archive?ref={BRANCH}"
+    resp = requests.get(url, headers={"Accept": "application/vnd.github+json"}, timeout=20)
+    if resp.status_code == 404:
+        return []
+    resp.raise_for_status()
+    items = resp.json()
+    if not isinstance(items, list):
+        return []
+    return sorted(
+        [x for x in items if isinstance(x, dict) and str(x.get("name", "")).endswith(".json")],
+        key=lambda x: x["name"],
+    )
+
+
+def update_obsidian_index(title_clean: str, category: str, date_str: str) -> None:
+    index_path = OBSIDIAN_BASE / "INDEX.md"
+    if not index_path.exists():
+        return
+    content = index_path.read_text(encoding="utf-8")
+    wiki_target = f"[[{title_clean}/{title_clean}\\|檢視圖卡與早安報]]"
+    if f"[[{title_clean}/{title_clean}" in content:
+        return
+
+    new_row = f"| {title_clean} | `#健康報/{category}` | **fu日常・雲端全自動可愛風** | {date_str} | {wiki_target} |"
+    marker = "| :--- | :--- | :--- | :---: | :--- |"
+    if marker in content:
+        content = content.replace(marker, f"{marker}\n{new_row}", 1)
+        index_path.write_text(content, encoding="utf-8")
+
+
+def write_obsidian_note(data: dict[str, Any], title_clean: str, img_bytes: bytes | None) -> Path:
+    date_str = data.get("date", "")
+    weekday = data.get("weekday", "")
+    category = data.get("category") or "每日健康"
+    theme_tag = data.get("tag") or category
+    article_text = (data.get("article_text") or "").strip()
+    card_meta = data.get("card_meta") or {}
+    bullets = card_meta.get("bullets") or []
+    action_tip = card_meta.get("action_tip") or ""
+    pubmed = data.get("pubmed_articles") or []
+
+    note_dir = OBSIDIAN_BASE / title_clean
+    note_dir.mkdir(parents=True, exist_ok=True)
+
+    img_embed = ""
+    if img_bytes:
+        img_path = note_dir / f"{title_clean}.png"
+        img_path.write_bytes(img_bytes)
+        img_embed = f"![[{title_clean}.png]]\n"
+
+    bullets_md = "\n".join(f"{i}. {b}" for i, b in enumerate(bullets, start=1)) if bullets else "（詳見圖卡）"
+    refs_md = (
+        "\n".join(
+            f"{i}. {a.get('title', '')}（{a.get('journal', '')}, {a.get('pubdate', '')}）\n   - {a.get('url', '')}"
+            for i, a in enumerate(pubmed, start=1)
+        )
+        if pubmed
+        else "（無外部文獻紀錄）"
+    )
+
+    md_content = f"""---
+tags:
+  - 健康
+  - 每日健康報
+  - fu日常
+  - {category}
+  - 健康報/{category}
+date: {date_str}
+weekday: {weekday}
+category: {category}
+theme: {theme_tag}
+source: 雲端全自動同步
+---
+# Metadata
+up :: [[210 fu日常每日健康報/INDEX|fu日常每日健康報]]
+same :: [[粒線體補充]] [[超慢跑]]
+
+# {title_clean}
+
+## 一、3:4 可愛風健康圖卡
+
+{img_embed}
+## 二、LINE 早安推播文案
+
+```text
+{article_text}
+```
+
+## 三、圖卡重點與今日小行動
+
+{bullets_md}
+
+- **💛 今日小行動**：{action_tip or '詳見圖卡'}
+
+## 四、當日參考醫學文獻（PubMed 免費實時檢索）
+
+{refs_md}
+"""
+    md_path = note_dir / f"{title_clean}.md"
+    md_path.write_text(md_content, encoding="utf-8")
+    update_obsidian_index(title_clean, category, date_str)
+    return md_path
+
+
+def write_desktop_archive(data: dict[str, Any], title_clean: str, img_bytes: bytes | None) -> Path | None:
+    try:
+        dest_dir = DESKTOP_BASE / title_clean
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        if img_bytes:
+            (dest_dir / f"圖卡_3比4_{title_clean}.png").write_bytes(img_bytes)
+
+        card_meta = data.get("card_meta") or {}
+        bullets = card_meta.get("bullets") or []
+        action_tip = card_meta.get("action_tip") or ""
+        meta_md = [
+            f"# {title_clean}（fu日常｜{data.get('date', '')}）",
+            "",
+            f"- **類別**：{data.get('category', '')}",
+            f"- **主題**：{data.get('tag', '')}",
+            f"- **💛 今日小行動**：{action_tip}",
+            "",
+            "## 圖卡重點",
+            *[f"{i}. {b}" for i, b in enumerate(bullets, start=1)],
+            "",
+            "## LINE 推播文案",
+            "```text",
+            (data.get("article_text") or "").strip(),
+            "```",
+            "",
+        ]
+        (dest_dir / "文案與重點紀錄.md").write_text("\n".join(meta_md), encoding="utf-8")
+        return dest_dir
+    except Exception as exc:
+        print(f"⚠️ 桌面寫入略過：{exc}", file=sys.stderr)
+        return None
+
+
+def sync_once() -> int:
+    synced = load_synced_dates()
+    remote_files = fetch_remote_archive_list()
+    if not remote_files:
+        print("雲端目前尚無新存檔（archive/ 為空）。")
+        return 0
+
+    new_count = 0
+    for item in remote_files:
+        fname = item["name"]  # e.g. 2026-12-09.json
+        date_key = fname.replace(".json", "")
+        if date_key in synced:
+            continue
+
+        raw_json_url = item.get("download_url") or f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/archive/{fname}"
+        data = requests.get(raw_json_url, timeout=20).json()
+        if data.get("skipped"):
+            synced.add(date_key)
+            continue
+
+        title_clean = sanitize_title(str(data.get("title") or ""), fallback=date_key)
+        img_bytes: bytes | None = None
+        card_rel = str(data.get("card_rel_path") or "").strip()
+        if card_rel:
+            img_url = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{card_rel.lstrip('/')}"
+            ir = requests.get(img_url, timeout=30)
+            if ir.ok and len(ir.content) > 1000:
+                img_bytes = ir.content
+
+        obs_path = write_obsidian_note(data, title_clean, img_bytes)
+        desk_path = write_desktop_archive(data, title_clean, img_bytes)
+        synced.add(date_key)
+        new_count += 1
+        print(f"✅ 已同步 [{date_key}] 《{title_clean}》")
+        print(f"   - Obsidian：{obs_path}")
+        if desk_path:
+            print(f"   - 桌面歸檔：{desk_path}")
+
+    save_synced_dates(synced)
+    if new_count == 0:
+        print("本機 Obsidian 與桌面已是最新狀態，無新增期數。")
+    return new_count
+
+
+if __name__ == "__main__":
+    sync_once()

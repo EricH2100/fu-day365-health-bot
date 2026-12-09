@@ -46,6 +46,7 @@ from render_health_card import render_cute_health_card  # noqa: E402
 PROMPT_PATH = ROOT_DIR / "prompts" / "health_skill.md"
 HISTORY_PATH = ROOT_DIR / "data" / "history.json"
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
+ARCHIVE_DIR = ROOT_DIR / "archive"
 CARDS_DIR = ROOT_DIR / "cards"
 
 TEXT_MODEL = "gemini-4-hydrogen"
@@ -110,42 +111,49 @@ WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "�
 WEEKDAY_THEMES = {
     0: {
         "tag": "週一｜飲食與斷食",
+        "category": "飲食與斷食",
         "focus": "粒線體重編、溫和 12-14 小時隔夜斷食、去五辛純淨全素飲食、餐後血糖平穩與代謝指標（如 HOMA-IR、HbA1c）。",
         "pubmed_query": "(mitochondria OR mitochondrial) AND (intermittent fasting OR plant-based diet OR glycemic control)",
         "default_scene": "an adorable chubby glowing golden mitochondrion mascot smiling happily beside a cute wooden bowl of fresh leafy greens, a smiling steaming cup of warm soy milk, and a cute round pastel wooden clock",
     },
     1: {
         "tag": "週二｜運動與肌肉",
+        "category": "運動與肌肉",
         "focus": "超慢跑（Zone 2 低強度有氧）、肌少症預防、骨骼肌粒線體新生與日常柔和律動。",
         "pubmed_query": "(mitochondria OR mitochondrial biogenesis) AND (aerobic exercise OR walking OR sarcopenia)",
         "default_scene": "a cute chubby glowing golden mitochondrion wearing a pastel mint headband joyfully doing slow jogging on a sunlit wooden park path with sprouting little green leaves and a cheering smiling soy milk cup",
     },
     2: {
         "tag": "週三｜睡眠與壓力",
+        "category": "睡眠與壓力",
         "focus": "晝夜節律、自律神經平衡、深層睡眠對細胞粒線體修復的幫助、睡前溫和放鬆習慣。",
         "pubmed_query": "(mitochondria OR mitochondrial) AND (sleep quality OR circadian rhythm OR stress)",
         "default_scene": "an adorable chubby glowing golden mitochondrion peacefully napping on a fluffy pastel cloud under a friendly crescent moon and tiny stars beside a cozy warm herbal teacup",
     },
     3: {
         "tag": "週四｜大腦與神經",
+        "category": "大腦與神經",
         "focus": "腦部粒線體能量代謝、記憶力與專注力保養、神經抗發炎、植物性好油脂（如亞麻仁油、核桃、藻油 DHA）。",
         "pubmed_query": "(mitochondria OR mitochondrial) AND (brain aging OR neuroprotection OR cognitive health)",
         "default_scene": "a cute chubby glowing golden mitochondrion wearing tiny round glasses cheerfully holding a glowing warm lightbulb surrounded by cute happy walnuts and pastel ginkgo leaves",
     },
     4: {
         "tag": "週五｜皮膚與抗老化",
+        "category": "皮膚與抗老化",
         "focus": "細胞粒線體抗老化機制、抗氧化防禦、反式白藜蘆醇與 Amla 印度醋栗植萃保養、溫和防曬與內外平衡。",
         "pubmed_query": "(mitochondria OR mitochondrial) AND (resveratrol OR skin aging OR antioxidant)",
         "default_scene": "a cute glowing rosy-cheeked golden mitochondrion happily hugging fresh green Amla gooseberries and botanical leaves beside a smiling warm soy milk cup in soft morning light",
     },
     5: {
         "tag": "週末｜前沿科學與特殊保養",
+        "category": "前沿科學與特殊保養",
         "focus": "近期最新發表的粒線體基礎醫學或長壽前沿研究，並以日常親證視角強調基礎生活勝過昂貴黑科技。",
         "pubmed_query": "(mitochondrial dynamics OR mitophagy) AND (longevity OR healthy aging)",
         "default_scene": "a cute chubby glowing golden mitochondrion wearing a tiny straw hat happily exploring a sunny pastel herb garden with a cute magnifying glass and smiling teacup",
     },
     6: {
         "tag": "週末｜前沿科學與特殊保養",
+        "category": "前沿科學與特殊保養",
         "focus": "近期最新發表的粒線體基礎醫學、營養保健或細胞自噬前沿研究，轉化為長輩在家就能安心實踐的小習慣。",
         "pubmed_query": "(mitochondria OR autophagy) AND (healthy aging OR lifestyle intervention)",
         "default_scene": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling soy milk mug, tiny butterflies, and fresh green sprouts",
@@ -505,6 +513,7 @@ def run_generate() -> None:
     print(f"文章生成完成，標題：{title}（共 {len(article_text)} 字）")
 
     card_rel_path = ""
+    card_meta: dict[str, Any] = {}
     if env_bool("ENABLE_IMAGE", default=True):
         try:
             print(f"[{today_str}] 3/3 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
@@ -528,15 +537,27 @@ def run_generate() -> None:
 
     payload = {
         "date": today_str,
+        "weekday": WEEKDAY_NAMES[now_tw.weekday()],
+        "category": theme["category"],
         "skipped": False,
         "tag": theme["tag"],
         "title": title,
         "article_text": article_text,
         "card_rel_path": card_rel_path,
+        "card_meta": card_meta,
+        "pubmed_articles": pubmed_articles,
         "urls": [a["url"] for a in pubmed_articles],
     }
     PAYLOAD_PATH.parent.mkdir(parents=True, exist_ok=True)
     PAYLOAD_PATH.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    # 同步寫入 archive/YYYY-MM-DD.json（供 Mac 本機開機自動同步至 Obsidian 與桌面）
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    archive_file = ARCHIVE_DIR / f"{today_str}.json"
+    archive_file.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -546,13 +567,14 @@ def run_generate() -> None:
         {
             "date": today_str,
             "tag": theme["tag"],
+            "category": theme["category"],
             "title": title,
             "urls": payload["urls"],
         }
     )
     history["entries"] = entries
     save_history(history)
-    print("已更新 data/history.json 與 data/latest_payload.json。")
+    print(f"已更新 data/history.json、data/latest_payload.json 與 {archive_file.relative_to(ROOT_DIR)}。")
 
 
 def run_send() -> None:
