@@ -23,6 +23,7 @@ import re
 import sys
 import time
 import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -108,54 +109,67 @@ def call_free_text_llm(client: genai.Client | None, system_instruction: str, use
 
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 
+HEALTH_RSS_FEEDS = [
+    ("ScienceDaily 抗老長壽", "https://www.sciencedaily.com/rss/health_medicine/healthy_aging.xml"),
+    ("ScienceDaily 健康醫學", "https://www.sciencedaily.com/rss/health_medicine.xml"),
+    ("Heho 台灣健康", "https://heho.com.tw/feed"),
+]
+
 WEEKDAY_THEMES = {
     0: {
         "tag": "週一｜飲食與斷食",
         "category": "飲食與斷食",
         "focus": "粒線體重編、溫和 12-14 小時隔夜斷食、去五辛純淨全素飲食、餐後血糖平穩與代謝指標（如 HOMA-IR、HbA1c）。",
-        "pubmed_query": "(mitochondria OR mitochondrial) AND (intermittent fasting OR plant-based diet OR glycemic control)",
+        "pubmed_query": '("intermittent fasting"[Title/Abstract] OR "time-restricted eating"[Title/Abstract] OR "plant-based diet"[Title/Abstract]) AND (glucose[Title/Abstract] OR metabolism[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["fasting", "diet", "plant", "blood sugar", "glucose", "diabetes", "nutrition", "gut", "飲食", "斷食", "血糖", "素食", "營養", "代謝"],
         "default_scene": "an adorable chubby glowing golden mitochondrion mascot smiling happily beside a cute wooden bowl of fresh leafy greens, a smiling steaming cup of warm soy milk, and a cute round pastel wooden clock",
     },
     1: {
         "tag": "週二｜運動與肌肉",
         "category": "運動與肌肉",
         "focus": "超慢跑（Zone 2 低強度有氧）、肌少症預防、骨骼肌粒線體新生與日常柔和律動。",
-        "pubmed_query": "(mitochondria OR mitochondrial biogenesis) AND (aerobic exercise OR walking OR sarcopenia)",
+        "pubmed_query": '("aerobic exercise"[Title/Abstract] OR walking[Title/Abstract] OR jogging[Title/Abstract] OR sarcopenia[Title/Abstract]) AND (muscle[Title/Abstract] OR mitochondria[Title/Abstract] OR "older adults"[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["exercise", "walking", "muscle", "fitness", "sarcopenia", "aerobic", "heart", "運動", "超慢跑", "肌少", "肌肉", "散步", "關節"],
         "default_scene": "a cute chubby glowing golden mitochondrion wearing a pastel mint headband joyfully doing slow jogging on a sunlit wooden park path with sprouting little green leaves and a cheering smiling soy milk cup",
     },
     2: {
         "tag": "週三｜睡眠與壓力",
         "category": "睡眠與壓力",
         "focus": "晝夜節律、自律神經平衡、深層睡眠對細胞粒線體修復的幫助、睡前溫和放鬆習慣。",
-        "pubmed_query": "(mitochondria OR mitochondrial) AND (sleep quality OR circadian rhythm OR stress)",
+        "pubmed_query": '("sleep quality"[Title/Abstract] OR "circadian rhythm"[Title/Abstract] OR insomnia[Title/Abstract]) AND (aging[Title/Abstract] OR metabolism[Title/Abstract] OR cognitive[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["sleep", "insomnia", "circadian", "relax", "anxiety", "rest", "melatonin", "睡眠", "失眠", "壓力", "自律神經", "放鬆", "作息"],
         "default_scene": "an adorable chubby glowing golden mitochondrion peacefully napping on a fluffy pastel cloud under a friendly crescent moon and tiny stars beside a cozy warm herbal teacup",
     },
     3: {
         "tag": "週四｜大腦與神經",
         "category": "大腦與神經",
         "focus": "腦部粒線體能量代謝、記憶力與專注力保養、神經抗發炎、植物性好油脂（如亞麻仁油、核桃、藻油 DHA）。",
-        "pubmed_query": "(mitochondria OR mitochondrial) AND (brain aging OR neuroprotection OR cognitive health)",
+        "pubmed_query": '("cognitive health"[Title/Abstract] OR "brain aging"[Title/Abstract] OR memory[Title/Abstract] OR dementia[Title/Abstract]) AND (nutrition[Title/Abstract] OR lifestyle[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["brain", "memory", "cognitive", "alzheimer", "dementia", "neuro", "omega", "大腦", "記憶", "失智", "神經", "專注", "認知"],
         "default_scene": "a cute chubby glowing golden mitochondrion wearing tiny round glasses cheerfully holding a glowing warm lightbulb surrounded by cute happy walnuts and pastel ginkgo leaves",
     },
     4: {
         "tag": "週五｜皮膚與抗老化",
         "category": "皮膚與抗老化",
         "focus": "細胞粒線體抗老化機制、抗氧化防禦、反式白藜蘆醇與 Amla 印度醋栗植萃保養、溫和防曬與內外平衡。",
-        "pubmed_query": "(mitochondria OR mitochondrial) AND (resveratrol OR skin aging OR antioxidant)",
+        "pubmed_query": '(resveratrol[Title/Abstract] OR "skin aging"[Title/Abstract] OR polyphenols[Title/Abstract] OR antioxidant[Title/Abstract]) AND (aging[Title/Abstract] OR mitochondria[Title/Abstract] OR inflammation[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["aging", "longevity", "skin", "antioxidant", "polyphenol", "resveratrol", "cell", "抗老", "皮膚", "抗氧化", "老化", "植萃", "膠原"],
         "default_scene": "a cute glowing rosy-cheeked golden mitochondrion happily hugging fresh green Amla gooseberries and botanical leaves beside a smiling warm soy milk cup in soft morning light",
     },
     5: {
         "tag": "週末｜前沿科學與特殊保養",
         "category": "前沿科學與特殊保養",
         "focus": "近期最新發表的粒線體基礎醫學或長壽前沿研究，並以日常親證視角強調基礎生活勝過昂貴黑科技。",
-        "pubmed_query": "(mitochondrial dynamics OR mitophagy) AND (longevity OR healthy aging)",
+        "pubmed_query": '("healthy aging"[Title/Abstract] OR longevity[Title/Abstract] OR "cellular senescence"[Title/Abstract]) AND (mitochondria[Title/Abstract] OR lifestyle[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["aging", "longevity", "senescence", "mitochondria", "lifespan", "healthspan", "長壽", "抗老", "細胞", "粒線體", "養生", "保健"],
         "default_scene": "a cute chubby glowing golden mitochondrion wearing a tiny straw hat happily exploring a sunny pastel herb garden with a cute magnifying glass and smiling teacup",
     },
     6: {
         "tag": "週末｜前沿科學與特殊保養",
         "category": "前沿科學與特殊保養",
         "focus": "近期最新發表的粒線體基礎醫學、營養保健或細胞自噬前沿研究，轉化為長輩在家就能安心實踐的小習慣。",
-        "pubmed_query": "(mitochondria OR autophagy) AND (healthy aging OR lifestyle intervention)",
+        "pubmed_query": '("healthy aging"[Title/Abstract] OR autophagy[Title/Abstract] OR "preventive medicine"[Title/Abstract]) AND (diet[Title/Abstract] OR exercise[Title/Abstract] OR longevity[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["aging", "longevity", "autophagy", "wellness", "prevention", "diet", "長壽", "健康", "預防", "保養", "生活", "飲食"],
         "default_scene": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling soy milk mug, tiny butterflies, and fresh green sprouts",
     },
 }
@@ -196,8 +210,68 @@ def get_recent_topics_text(history: dict[str, Any], limit: int = 30) -> str:
     )
 
 
-def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int = 3) -> list[dict[str, str]]:
-    """使用美國國家醫學圖書館 PubMed 官方免費 API 抓取最新真實文獻（0 元、免 Key）。"""
+def strip_html_tags(raw: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw or "")).strip()
+
+
+def fetch_health_rss_articles(
+    keywords: list[str], exclude_urls: set[str], max_results: int = 2
+) -> list[dict[str, str]]:
+    """從權威大眾健康 RSS（ScienceDaily 抗老/醫學、台灣 Heho 健康）依今日主題關鍵字挑出最貼合的人類健康新知（0 元）。"""
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; FuDailyHealthBot/1.0)"}
+    scored_items: list[tuple[int, dict[str, str]]] = []
+    kw_lower = [k.lower() for k in keywords]
+
+    for source_name, feed_url in HEALTH_RSS_FEEDS:
+        try:
+            resp = requests.get(feed_url, headers=headers, timeout=15)
+            if not resp.ok:
+                continue
+            root = ET.fromstring(resp.content)
+            for item in root.findall(".//item")[:20]:
+                url = (item.findtext("link") or "").strip()
+                if not url or url in exclude_urls:
+                    continue
+                title = strip_html_tags(item.findtext("title") or "")
+                desc = strip_html_tags(item.findtext("description") or "")[:280]
+                pubdate = (item.findtext("pubDate") or "").strip()[:22]
+                if not title:
+                    continue
+                haystack = f"{title} {desc}".lower()
+                score = sum(2 if kw in title.lower() else 1 for kw in kw_lower if kw in haystack)
+                scored_items.append(
+                    (
+                        score,
+                        {
+                            "title": title,
+                            "journal": source_name,
+                            "pubdate": pubdate,
+                            "abstract": desc,
+                            "url": url,
+                        },
+                    )
+                )
+        except Exception as exc:
+            print(f"⚠️ RSS 來源 {source_name} 暫時無法連線：{exc}", file=sys.stderr)
+
+    # 依主題相關度由高到低排序，優先選真正命中今日主題的新知
+    scored_items.sort(key=lambda x: x[0], reverse=True)
+    picked: list[dict[str, str]] = []
+    seen_urls: set[str] = set()
+    for score, art in scored_items:
+        if art["url"] in seen_urls:
+            continue
+        if score == 0 and picked:
+            break
+        seen_urls.add(art["url"])
+        picked.append(art)
+        if len(picked) >= max_results:
+            break
+    return picked
+
+
+def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int = 2) -> list[dict[str, str]]:
+    """使用美國國家醫學圖書館 PubMed 官方免費 API 抓取『人類研究』最新真實論文與摘要（0 元、免 Key）。"""
     base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
     try:
         search_resp = requests.get(
@@ -212,48 +286,58 @@ def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int =
             timeout=15,
         )
         search_resp.raise_for_status()
-        id_list = search_resp.json().get("esearchresult", {}).get("idlist", [])
+        id_list = [
+            pmid
+            for pmid in search_resp.json().get("esearchresult", {}).get("idlist", [])
+            if f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" not in exclude_urls
+        ][:6]
         if not id_list:
             return []
 
-        summary_resp = requests.get(
-            f"{base}/esummary.fcgi",
-            params={
-                "db": "pubmed",
-                "id": ",".join(id_list),
-                "retmode": "json",
-            },
-            timeout=15,
+        fetch_resp = requests.get(
+            f"{base}/efetch.fcgi",
+            params={"db": "pubmed", "id": ",".join(id_list), "retmode": "xml"},
+            timeout=20,
         )
-        summary_resp.raise_for_status()
-        result_map = summary_resp.json().get("result", {})
+        fetch_resp.raise_for_status()
+        root = ET.fromstring(fetch_resp.content)
 
         articles: list[dict[str, str]] = []
-        for pmid in id_list:
-            item = result_map.get(pmid)
-            if not isinstance(item, dict):
+        for art in root.findall(".//PubmedArticle"):
+            pmid_el = art.find(".//MedlineCitation/PMID")
+            title_el = art.find(".//ArticleTitle")
+            if pmid_el is None or title_el is None:
                 continue
-            url = f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
-            if url in exclude_urls:
+            pmid = (pmid_el.text or "").strip()
+            title = "".join(title_el.itertext()).strip().rstrip(".")
+            if not pmid or not title or "Abstract Supplement" in title:
                 continue
-            title = str(item.get("title") or "").strip().rstrip(".")
-            pubdate = str(item.get("pubdate") or "").strip()
-            source = str(item.get("fulljournalname") or item.get("source") or "PubMed").strip()
-            if title:
-                articles.append(
-                    {
-                        "pmid": pmid,
-                        "title": title,
-                        "journal": source,
-                        "pubdate": pubdate,
-                        "url": url,
-                    }
-                )
+            journal_el = art.find(".//Journal/Title")
+            journal = (journal_el.text or "PubMed 人類研究").strip() if journal_el is not None else "PubMed 人類研究"
+            year_el = art.find(".//JournalIssue/PubDate/Year")
+            month_el = art.find(".//JournalIssue/PubDate/Month")
+            pubdate = " ".join(
+                x for x in [(year_el.text or "").strip() if year_el is not None else "", (month_el.text or "").strip() if month_el is not None else ""] if x
+            )
+            ab_els = art.findall(".//Abstract/AbstractText")
+            abstract = " ".join("".join(e.itertext()).strip() for e in ab_els)[:340]
+            if not abstract:
+                continue
+            articles.append(
+                {
+                    "pmid": pmid,
+                    "title": title,
+                    "journal": f"PubMed・{journal}",
+                    "pubdate": pubdate,
+                    "abstract": abstract,
+                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                }
+            )
             if len(articles) >= max_results:
                 break
         return articles
     except Exception as exc:
-        print(f"⚠️ PubMed 免費文獻抓取暫時失敗，改由模型基礎知識生成：{exc}", file=sys.stderr)
+        print(f"⚠️ PubMed 人類文獻抓取暫時失敗：{exc}", file=sys.stderr)
         return []
 
 
@@ -302,7 +386,7 @@ def generate_daily_article(
 
     if pubmed_articles:
         refs_context = "\n".join(
-            f"- 標題：{a['title']}｜期刊：{a['journal']}｜日期：{a['pubdate']}｜網址：{a['url']}"
+            f"- 來源：{a['journal']}（{a.get('pubdate', '')}）｜標題：{a['title']}\n  摘要：{a.get('abstract', '（無摘要）')}\n  網址：{a['url']}"
             for a in pubmed_articles
         )
     else:
@@ -312,7 +396,7 @@ def generate_daily_article(
 今日星期主題標籤：{theme['tag']}
 今日撰寫焦點：{theme['focus']}
 
-以下是系統今天從美國國家醫學圖書館 PubMed 即時抓回來的真實最新文獻，請挑選其中 1～2 篇最適合家人閱讀的重點，用白話翻譯並融入「fu日常」家庭健康報的日常建議中：
+以下是系統今天從『權威人類健康 RSS（ScienceDaily／台灣 Heho 健康）』與『PubMed 人類臨床研究（含完整摘要）』即時抓回來的真實資料，請挑出最貼合今日主題與長輩日常的重點，白話轉譯並融入「fu日常」早安報中：
 {refs_context}
 
 以下是最近 30 天已經發過的主題，請務必避開重複的切入角度：
@@ -501,9 +585,11 @@ def run_generate() -> None:
         for url in entry.get("urls", [])
     }
 
-    print(f"[{today_str}] 1/3 透過 PubMed 官方免費 API 抓取「{theme['tag']}」最新文獻 ...")
-    pubmed_articles = fetch_pubmed_articles(theme["pubmed_query"], exclude_urls=used_urls, max_results=3)
-    print(f"抓到 {len(pubmed_articles)} 篇真實 PubMed 文獻。")
+    print(f"[{today_str}] 1/3 抓取權威人類健康 RSS（ScienceDaily／Heho）與 PubMed 人類臨床研究摘要（{theme['tag']}）...")
+    rss_articles = fetch_health_rss_articles(theme.get("rss_keywords", []), exclude_urls=used_urls, max_results=2)
+    pubmed_only = fetch_pubmed_articles(theme["pubmed_query"], exclude_urls=used_urls, max_results=2)
+    pubmed_articles = rss_articles + pubmed_only
+    print(f"共取得 {len(pubmed_articles)} 筆真實人類健康資料（RSS {len(rss_articles)} 篇 ＋ PubMed 人類研究 {len(pubmed_only)} 篇）。")
 
     client = genai.Client(api_key=api_key) if api_key else None
     recent_topics = get_recent_topics_text(history, limit=30)

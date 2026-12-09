@@ -148,7 +148,7 @@ same :: [[粒線體補充]] [[超慢跑]]
 
 - **💛 今日小行動**：{action_tip or '詳見圖卡'}{yt_line}
 
-## 四、當日參考醫學文獻（PubMed 免費實時檢索）
+## 四、當日參考資料來源（ScienceDaily / Heho 健康 / PubMed 人類研究）
 
 {refs_md}
 """
