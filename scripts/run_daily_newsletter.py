@@ -520,6 +520,7 @@ def run_generate() -> None:
             card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
             title = card_meta["title"]
             card_file = CARDS_DIR / f"{today_str}.png"
+            raw_art_file = ROOT_DIR / "data" / "latest_raw_art.jpg"
             _, art_source = render_cute_health_card(
                 date_str=today_str,
                 weekday_idx=now_tw.weekday(),
@@ -529,6 +530,7 @@ def run_generate() -> None:
                 action_tip=card_meta["action_tip"],
                 scene_prompt=card_meta["scene_prompt"],
                 output_path=card_file,
+                save_raw_art_path=raw_art_file,
             )
             card_rel_path = f"cards/{today_str}.png"
             print(f"圖卡渲染完成：{card_rel_path}（插畫來源：{art_source}）")

@@ -728,6 +728,7 @@ def render_cute_health_card(
     scene_prompt: str,
     output_path: Path,
     external_art_path: Path | None = None,
+    save_raw_art_path: Path | None = None,
 ) -> tuple[Path, str]:
     """合成最終 1080x1440 (3:4) fu日常可愛風健康圖卡，回傳 (輸出路徑, 插畫來源)。"""
     art_data_uri: str | None = None
@@ -736,13 +737,21 @@ def render_cute_health_card(
     if external_art_path and external_art_path.exists():
         ext = external_art_path.suffix.lower()
         mime = "image/jpeg" if ext in {".jpg", ".jpeg"} else "image/png"
-        b64 = base64.b64encode(external_art_path.read_bytes()).decode("ascii")
+        raw_bytes = external_art_path.read_bytes()
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
         art_data_uri = f"data:{mime};base64,{b64}"
         art_source = "external_art"
+        if save_raw_art_path:
+            save_raw_art_path.parent.mkdir(parents=True, exist_ok=True)
+            save_raw_art_path.write_bytes(raw_bytes)
     else:
         art_data_uri = generate_cloudflare_cute_art(scene_prompt, date_str)
         if art_data_uri:
             art_source = "cloudflare_flux_free_cloud"
+            if save_raw_art_path and ";base64," in art_data_uri:
+                raw_b64 = art_data_uri.split(";base64,", 1)[1]
+                save_raw_art_path.parent.mkdir(parents=True, exist_ok=True)
+                save_raw_art_path.write_bytes(base64.b64decode(raw_b64))
 
     html_content = build_card_html(
         date_str=date_str,

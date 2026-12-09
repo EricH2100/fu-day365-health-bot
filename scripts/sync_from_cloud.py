@@ -92,6 +92,8 @@ def write_obsidian_note(data: dict[str, Any], title_clean: str, img_bytes: bytes
     bullets = card_meta.get("bullets") or []
     action_tip = card_meta.get("action_tip") or ""
     pubmed = data.get("pubmed_articles") or []
+    yt_url = str(data.get("youtube_shorts_url") or "").strip()
+    yt_line = f"\n- **🎬 YouTube Shorts**：{yt_url}（{data.get('youtube_privacy', 'private')}）\n" if yt_url else ""
 
     note_dir = OBSIDIAN_BASE / title_clean
     note_dir.mkdir(parents=True, exist_ok=True)
@@ -144,7 +146,7 @@ same :: [[粒線體補充]] [[超慢跑]]
 
 {bullets_md}
 
-- **💛 今日小行動**：{action_tip or '詳見圖卡'}
+- **💛 今日小行動**：{action_tip or '詳見圖卡'}{yt_line}
 
 ## 四、當日參考醫學文獻（PubMed 免費實時檢索）
 

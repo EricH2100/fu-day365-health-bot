@@ -5,6 +5,8 @@ __pycache__/
 venv/
 .DS_Store
 data/latest_payload.json
+data/latest_raw_art.jpg
+data/latest_shorts.mp4
 data/local_synced_dates.json
 cards/preview_*
 cards/sample_*
