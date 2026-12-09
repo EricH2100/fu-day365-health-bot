@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-09",
+  "weekday": "週三",
+  "category": "睡眠與壓力",
+  "skipped": false,
+  "tag": "週三｜睡眠與壓力",
+  "title": "睡眠修復身體",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月9日\n睡眠對於身體的修復非常重要，特別是深層睡眠，可以幫助細胞的粒線體修復，讓身體更健康。同時，保持良好的晝夜節律和自律神經平衡，也能夠有效減少壓力，讓我們更輕鬆地入睡。睡前進行溫和的放鬆習慣，例如聽舒緩的音樂或進行輕柔的伸展運動，能夠幫助我們更快速地入睡，獲得更好的休息。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-09.png",
+  "card_meta": {
+    "title": "睡眠修復身體",
+    "bullets": [
+      "深層【睡眠】修復細胞",
+      "保持良好的【晝夜節律】",
+      "【放鬆】習慣幫助入睡"
+    ],
+    "action_tip": "睡前聽舒緩音樂放鬆",
+    "scene_prompt": "A cute golden mitochondrion character snuggles under a cozy blanket, holding a warm soy milk cup and smiling happily."
+  },
+  "pubmed_articles": [
+    {
+      "pmid": "43153330",
+      "title": "PINK1-Mediated Mitophagy Inhibition Mediates Free Fatty Acid-Induced M1 Polarization of Macrophages in Dairy Cows",
+      "journal": "Journal of agricultural and food chemistry",
+      "pubdate": "2026 Dec 8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43153330/"
+    },
+    {
+      "pmid": "43153253",
+      "title": "The MAVS pathway promotes acute kidney injury via sensing of cellular RNA",
+      "journal": "JCI insight",
+      "pubdate": "2026 Dec 8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43153253/"
+    },
+    {
+      "pmid": "43153151",
+      "title": "Sigma1 Receptor Activation Confers Extended Neuroprotection Following Neonatal Ischemic Retinal Injury",
+      "journal": "Molecular neurobiology",
+      "pubdate": "2026 Dec 8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43153151/"
+    }
+  ],
+  "urls": [
+    "https://pubmed.ncbi.nlm.nih.gov/43153330/",
+    "https://pubmed.ncbi.nlm.nih.gov/43153253/",
+    "https://pubmed.ncbi.nlm.nih.gov/43153151/"
+  ]
+}
