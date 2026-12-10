@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-10",
+  "weekday": "週四",
+  "category": "大腦與神經",
+  "skipped": false,
+  "tag": "週四｜大腦與神經",
+  "title": "腦部健康小貼士",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月10日\n腦部健康對於我們的記憶力和專注力非常重要，最近的研究發現，腦部粒線體能量代謝、神經抗發炎、以及植物性好油脂的攝取，都對於維持大腦功能有著重要的影響，讓我們一起關注腦部健康，透過健康的生活方式和飲食，來維持記憶力和專注力的最佳狀態。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-10.png",
+  "card_meta": {
+    "title": "腦部健康小貼士",
+    "bullets": [
+      "腦部【粒線體】能量代謝很重要",
+      "神經【抗發炎】對大腦有幫助",
+      "攝取【植物性油脂】維持腦功能"
+    ],
+    "action_tip": "今晚睡前喝杯【溫豆奶】幫助腦部休息",
+    "scene_prompt": "A chubby golden mitochondrion character smiling and holding a warm soy milk cup, surrounded by fresh veggies and a cozy blanket."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Memory loss may not be the first warning sign of Alzheimer’s",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Sun, 29 Nov 2026 08:17",
+      "abstract": "Alzheimer’s disease may begin undermining the brain’s ability to adapt long before it affects memory. Researchers discovered that animal models struggled with changing rules months before showing signs of memory impairment. Calming an overactive brain circuit restored cognitive f",
+      "url": "https://www.sciencedaily.com/releases/2026/11/261127203635.htm"
+    },
+    {
+      "title": "New nose drops restore youthful memory and fight Alzheimer’s in aging mice",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Tue, 24 Nov 2026 18:31",
+      "abstract": "A revolutionary new nasal treatment has restored youthful learning and memory performance in aging mice while preventing severe cognitive decline in mice with Alzheimer’s-like disease. Developed using technology similar to COVID-19 mRNA vaccines, the nose drops stimulate producti",
+      "url": "https://www.sciencedaily.com/releases/2026/11/261123005337.htm"
+    },
+    {
+      "pmid": "43153001",
+      "title": "Predictors of Incident Dementia in a Cohort of Elders with Essential Tremor: A Prospective, Longitudinal Study",
+      "journal": "PubMed・Neuro-degenerative diseases",
+      "pubdate": "2026 Dec",
+      "abstract": "Elders with essential tremor (ET) are at a heightened risk for incident dementia. Although the consequences of this diagnosis are formidable, we know little about what factors elevate the risk of ET-dementia. We analyzed data from a large, prospective, longitudinal study of cognitive status in an ET cohort to examine whether a range of de",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43153001/"
+    },
+    {
+      "pmid": "43152926",
+      "title": "Diet and behavioral and psychological symptoms of dementia in the context of the microbiota-gut-brain axis - a scoping review identifying research gap",
+      "journal": "PubMed・Aging clinical and experimental research",
+      "pubdate": "2026 Sep",
+      "abstract": "Behavioral and Psychological Symptoms of Dementia (BPSD) affect most patients with dementia. Nutritional intervention, as part of non-pharmacological approach to BPSD, has not been adequately investigated. To check, based on published reports, whether nutritional ingredients or specific dietary patterns affect BPSD, and to identify resear",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43152926/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/11/261127203635.htm",
+    "https://www.sciencedaily.com/releases/2026/11/261123005337.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43153001/",
+    "https://pubmed.ncbi.nlm.nih.gov/43152926/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/6RAzKEbw2Mc",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
