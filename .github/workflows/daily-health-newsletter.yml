@@ -65,7 +65,7 @@ jobs:
         run: python scripts/run_daily_newsletter.py --mode generate
 
       - name: Build 9:16 Taiwan child-voice Shorts & upload to YouTube (if configured)
-        if: ${{ secrets.YT_REFRESH_TOKEN != '' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
@@ -76,8 +76,12 @@ jobs:
           YT_PLAYLIST_TITLE: "每日健康報"
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: |
-          python scripts/build_cloud_shorts.py
-          python scripts/upload_to_youtube.py
+          if [ -n "$YT_REFRESH_TOKEN" ]; then
+            python scripts/build_cloud_shorts.py
+            python scripts/upload_to_youtube.py
+          else
+            echo "YT_REFRESH_TOKEN not set; skipping Shorts build & YouTube upload."
+          fi
 
       - name: Commit & push generated card, archive and history
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}

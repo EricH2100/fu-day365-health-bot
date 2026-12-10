@@ -503,7 +503,19 @@ def compose_animated_art_crop(
     return Image.alpha_composite(frame, overlay).convert("RGB")
 
 
+def _load_local_env() -> None:
+    env_file = ROOT_DIR / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if s and not s.startswith("#") and "=" in s:
+            k, v = s.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
+
+
 def main() -> None:
+    _load_local_env()
     if not PAYLOAD_PATH.exists():
         print("找不到 data/latest_payload.json，略過短片生成。")
         return
