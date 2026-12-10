@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-11",
+  "weekday": "週五",
+  "category": "皮膚與抗老化",
+  "skipped": false,
+  "tag": "週五｜皮膚與抗老化",
+  "title": "健康皮膚從今天開始",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月11日\n細胞粒線體的健康對抗老化非常重要，透過溫和的超慢跑和均衡的飲食可以幫助保持皮膚的健康和年輕，另外，反式白藜蘆醇和 Amla 印度醋栗等天然成分也能提供良好的抗氧化效果，有助於維持皮膚的活力和光澤。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-11.png",
+  "card_meta": {
+    "title": "健康皮膚從今天開始",
+    "bullets": [
+      "每天【超慢跑 15 分鐘】促進血液循環",
+      "均衡飲食，多吃【新鮮蔬菜】保持健康",
+      "補充【反式白藜蘆醇】抗氧化保持年輕"
+    ],
+    "action_tip": "今晚睡前，喝一杯【溫和的牛奶】幫助皮膚保濕",
+    "scene_prompt": "A chubby golden mitochondrion character happily jogging on a sunny path with a warm soy milk cup and fresh veggies in hand, surrounded by cozy blankets and cute daily-life props."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Breakthrough drug reverses signs of skin aging and dramatically speeds healing",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Wed, 09 Dec 2026 04:46",
+      "abstract": "Researchers have discovered a promising way to restore the healing power of aging skin by clearing away old, damaged cells that accumulate over time. When applied directly to the skin of older mice, a drug called ABT-263 significantly accelerated wound healing by removing these d",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261209014531.htm"
+    },
+    {
+      "title": "“Zombie cells” reveal a hidden weakness that could help fight aging",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Tue, 08 Dec 2026 03:47",
+      "abstract": "Scientists have identified an enzyme that makes aging “zombie” cells more vulnerable to death and allows them to spread that vulnerability to surrounding cells. Targeting this enzyme could offer a powerful new strategy for protecting healthy tissues and combating age-related dise",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261207182508.htm"
+    },
+    {
+      "pmid": "43161861",
+      "title": "Catalytic nanozymes for ulcerative colitis: harnessing immune-redox crosstalk for mucosal healing and disease remission",
+      "journal": "PubMed・Journal of nanobiotechnology",
+      "pubdate": "2026 Sep",
+      "abstract": "Ulcerative colitis (UC) is a chronic inflammatory bowel disease (IBD) characterized by disruption of the epithelial barrier, immune dysregulation, oxidative stress, and persistent mucosal inflammation. Although current therapies, including biologics and small-molecule agents, have improved disease management, many patients experience inad",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43161861/"
+    },
+    {
+      "pmid": "43161528",
+      "title": "Exploring VCP as a Biomarker of Arsenic-Driven Oxidative and Proteotoxic Stress in Gallbladder Carcinogenesis",
+      "journal": "PubMed・Biological trace element research",
+      "pubdate": "2026 Dec",
+      "abstract": "Gallbladder cancer is an aggressive malignancy with poor clinical outcomes and a high prevalence in certain geographic regions. While gallstones and chronic inflammation are recognized risk factors, environmental exposures, such as arsenic contamination, may further contribute to disease burden in susceptible populations. Arsenic is a wel",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43161528/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261209014531.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261207182508.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43161861/",
+    "https://pubmed.ncbi.nlm.nih.gov/43161528/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/6bPoHBDkGAE",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
