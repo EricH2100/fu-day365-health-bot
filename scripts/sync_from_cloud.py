@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,27 @@ import requests
 
 REPO = "EricH2100/fu-day365-health-bot"
 BRANCH = "main"
+
+
+def download_repo_bytes(rel_path: str, timeout: int = 35) -> bytes:
+    """下載 GitHub 公開倉庫檔案：優先 jsDelivr 高速 CDN，失敗自動切換 raw.githubusercontent.com 並重試。"""
+    clean_rel = rel_path.lstrip("/")
+    urls = [
+        f"https://cdn.jsdelivr.net/gh/{REPO}@{BRANCH}/{clean_rel}",
+        f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{clean_rel}",
+    ]
+    last_err: Exception | None = None
+    for attempt in range(2):
+        for u in urls:
+            try:
+                r = requests.get(u, timeout=timeout)
+                if r.ok and len(r.content) > 0:
+                    return r.content
+            except Exception as exc:
+                last_err = exc
+        if attempt == 0:
+            time.sleep(2)
+    raise RuntimeError(f"下載 {clean_rel} 失敗：{last_err}")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT_DIR / "data" / "local_synced_dates.json"
@@ -67,19 +89,22 @@ def fetch_remote_archive_list() -> list[dict[str, Any]]:
 
 
 def update_obsidian_index(title_clean: str, category: str, date_str: str) -> None:
-    index_path = OBSIDIAN_BASE / "INDEX.md"
-    if not index_path.exists():
-        return
-    content = index_path.read_text(encoding="utf-8")
-    wiki_target = f"[[{title_clean}/{title_clean}\\|檢視圖卡與早安報]]"
-    if f"[[{title_clean}/{title_clean}" in content:
-        return
+    try:
+        index_path = OBSIDIAN_BASE / "INDEX.md"
+        if not index_path.exists():
+            return
+        content = index_path.read_text(encoding="utf-8")
+        wiki_target = f"[[{title_clean}/{title_clean}\\|檢視圖卡與早安報]]"
+        if f"[[{title_clean}/{title_clean}" in content:
+            return
 
-    new_row = f"| {title_clean} | `#健康報/{category}` | **fu日常・雲端全自動可愛風** | {date_str} | {wiki_target} |"
-    marker = "| :--- | :--- | :--- | :---: | :--- |"
-    if marker in content:
-        content = content.replace(marker, f"{marker}\n{new_row}", 1)
-        index_path.write_text(content, encoding="utf-8")
+        new_row = f"| {title_clean} | `#健康報/{category}` | **fu日常・雲端全自動可愛風** | {date_str} | {wiki_target} |"
+        marker = "| :--- | :--- | :--- | :---: | :--- |"
+        if marker in content:
+            content = content.replace(marker, f"{marker}\n{new_row}", 1)
+            index_path.write_text(content, encoding="utf-8")
+    except Exception as exc:
+        print(f"⚠️ INDEX.md 更新略過（不影響主筆記寫入）：{exc}", file=sys.stderr)
 
 
 def write_obsidian_note(data: dict[str, Any], title_clean: str, img_bytes: bytes | None) -> Path:
@@ -205,8 +230,7 @@ def sync_once() -> int:
         if date_key in synced:
             continue
 
-        raw_json_url = item.get("download_url") or f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/archive/{fname}"
-        data = requests.get(raw_json_url, timeout=20).json()
+        data = json.loads(download_repo_bytes(f"archive/{fname}", timeout=25).decode("utf-8"))
         if data.get("skipped"):
             synced.add(date_key)
             continue
@@ -215,14 +239,17 @@ def sync_once() -> int:
         img_bytes: bytes | None = None
         card_rel = str(data.get("card_rel_path") or "").strip()
         if card_rel:
-            img_url = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{card_rel.lstrip('/')}"
-            ir = requests.get(img_url, timeout=30)
-            if ir.ok and len(ir.content) > 1000:
-                img_bytes = ir.content
+            try:
+                raw_img = download_repo_bytes(card_rel, timeout=40)
+                if len(raw_img) > 1000:
+                    img_bytes = raw_img
+            except Exception as exc:
+                print(f"⚠️ 圖卡下載失敗（先寫入文字筆記）：{exc}", file=sys.stderr)
 
         obs_path = write_obsidian_note(data, title_clean, img_bytes)
         desk_path = write_desktop_archive(data, title_clean, img_bytes)
-        synced.add(date_key)
+        if img_bytes:
+            synced.add(date_key)
         new_count += 1
         print(f"✅ 已同步 [{date_key}] 《{title_clean}》")
         print(f"   - Obsidian：{obs_path}")
