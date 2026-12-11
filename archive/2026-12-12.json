@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-12",
+  "weekday": "週六",
+  "category": "前沿科學與特殊保養",
+  "skipped": false,
+  "tag": "週末｜前沿科學與特殊保養",
+  "title": "fu日常健康小貼士",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月12日\n近期研究發現，某些常見營養素過量可能會加速血管老化，同時也有人研究發現提供社交支持可以讓大腦看起來更年輕。這些研究結果提醒我們，日常生活中應該注重平衡的營養和社交活動，遠離過度補充的黑科技。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-12.png",
+  "card_meta": {
+    "title": "fu日常健康小貼士",
+    "bullets": [
+      "均衡飲食避免【過量】營養素",
+      "與家人【社交】讓大腦更年輕",
+      "遠離【過度】補充的黑科技"
+    ],
+    "action_tip": "今晚與家人共進【健康晚餐】",
+    "scene_prompt": "A smiling golden mitochondrion character holding a warm soy milk cup and fresh veggies, surrounded by happy family members in a cozy living room."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Too much of this common nutrient could be accelerating blood vessel aging",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Wed, 25 Nov 2026 22:53",
+      "abstract": "Researchers have uncovered a kidney protein that may hold an important key to vascular aging and longevity. The protein helps prevent excess phosphate from accumulating in the blood and gradually turning flexible blood vessels rigid. In animal models, a deficiency accelerated blo",
+      "url": "https://www.sciencedaily.com/releases/2026/11/261124055847.htm"
+    },
+    {
+      "title": "Popular brain-boosting supplement ingredient linked to shorter lifespan in men",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Thu, 03 Dec 2026 00:41",
+      "abstract": "Higher levels of tyrosine, an amino acid found in protein-rich foods and popular brain-boosting supplements, may shorten men's lifespan by nearly one year. The surprising absence of a similar effect in women points to an overlooked biological difference in how men and women age.",
+      "url": "https://www.sciencedaily.com/releases/2026/11/261130220504.htm"
+    },
+    {
+      "pmid": "43154155",
+      "title": "Hypertension in China: a public health perspective",
+      "journal": "PubMed・The Lancet. Public health",
+      "pubdate": "2026 Dec",
+      "abstract": "The prevalence of hypertension in China has been increasing over the past 70 years, mainly driven by increasing longevity and changes in lifestyle. The awareness, treatment, and control rates of hypertension remain low, despite some improvement in the past two to three decades. The health consequences of hypertension are serious, includin",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43154155/"
+    },
+    {
+      "pmid": "43132791",
+      "title": "Providing social support to others is associated with younger brain age in mid-to-late adulthood",
+      "journal": "PubMed・Translational psychiatry",
+      "pubdate": "2026 Sep",
+      "abstract": "Social connectedness is a robust predictor of health and longevity. While previous research has mainly focused on the benefits of receiving social support, the neuroprotective potential of providing social support to others remains underexplored. Using data from the Midlife in the United States (MIDUS) study, we tested whether total month",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43132791/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/11/261124055847.htm",
+    "https://www.sciencedaily.com/releases/2026/11/261130220504.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43154155/",
+    "https://pubmed.ncbi.nlm.nih.gov/43132791/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/vyvXMLtlG3Q",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
