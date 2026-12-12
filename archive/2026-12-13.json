@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-13",
+  "weekday": "週日",
+  "category": "前沿科學與特殊保養",
+  "skipped": false,
+  "tag": "週末｜前沿科學與特殊保養",
+  "title": "週末｜前沿科學與特殊保養",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月13日\n學會為生活做減法，讓日子過得簡單點、糊塗點、開心點，懂得抓大放小，不為一句無心的話鑽牛角尖，如此才能讓自己有更多的空間裝下福氣，過得更加自在。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-13.png",
+  "card_meta": {
+    "title": "週末｜前沿科學與特殊保養",
+    "bullets": [
+      "規律【超慢跑 15 分鐘】喚醒細胞活力",
+      "【去五辛純淨全素】讓身體少負擔",
+      "【40–50°C 溫豆漿】搭植萃好吸收"
+    ],
+    "action_tip": "今天飯後輕鬆散步或超慢跑 10 分鐘",
+    "scene_prompt": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling soy milk mug, tiny butterflies, and fresh green sprouts"
+  },
+  "pubmed_articles": [
+    {
+      "title": "健康日曆｜簡單點、糊塗點、開心點",
+      "journal": "Heho 台灣健康",
+      "pubdate": "Sat, 12 Dec 2026 16:13",
+      "abstract": "簡單點、糊塗點、開心點。 越接近歲末，生活總像被塞滿的行事曆，讓人忍不住把每一件事都抓得很緊。但走過不同的人生階段，我們漸漸明白，真正的成熟不是把所有事都算得一清二楚，而是學會幫自己做一場 心靈減法 。 試著把這句話拆解成三個生活境界：面對複雜的煩惱 簡單點 ，分清楚什麼是別人的課題、什麼才是自己的生活；面對無法掌控的人事 糊塗點 ，懂得抓大放小，不為一句無心的話鑽牛角尖；最後，把省下來的力氣留給自己，讓日子過得 開心點 。 我們不必時時刻刻都當個滿分的大人，今天起，少一點計較，多一點自在吧。",
+      "url": "https://heho.com.tw/archives/390122"
+    },
+    {
+      "title": "健康日曆｜用最寬的心，裝最多的福",
+      "journal": "Heho 台灣健康",
+      "pubdate": "Fri, 11 Dec 2026 16:12",
+      "abstract": "用最寬的心，裝最多的福。願日子安靜，抬頭皆是溫柔，望可望之事，待可待之人。 走到歲末年終，我們常忙著盤點這一年還缺了什麼，卻忘了心若塞滿了計較與遺憾，好運反而進不來。其實，成熟後最棒的 減法智慧 ，就藏在這三個境界裡： 把心放寬、不為瑣事 情緒內耗 ，才有空間裝下 福氣 ； 「望可望之事」，是懂得放下強求，把力氣留給真正能掌握的目標； 「待可待之人」，則是不再委屈討好所有人，只把時間留給值得珍惜的親友。 當我們學會為生活做減法，日子自然就安靜了，抬頭所見也都是溫柔。",
+      "url": "https://heho.com.tw/archives/390119"
+    },
+    {
+      "pmid": "43165778",
+      "title": "Supporting Older People to Be Physically Active via a Web-Based Digital Resource: Development and Mixed Methods Study",
+      "journal": "PubMed・JMIR aging",
+      "pubdate": "2026 Dec",
+      "abstract": "Physical activity is critical for healthy aging; however, many older people are insufficiently active. Given the aging population, accessible and scalable methods to support older people to be physically active are required. This project aimed to rapidly develop an evidence-informed, online, digital resource to assist older people to be p",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43165778/"
+    },
+    {
+      "pmid": "43162880",
+      "title": "Social-ecological mapping of sleep research in older adults in Spain: a scoping review",
+      "journal": "PubMed・Frontiers in public health",
+      "pubdate": "2026",
+      "abstract": "Sleep is an essential component of healthy aging, yet evidence on sleep quality among older adults in Spain remains scattered. This study aimed to map the available evidence on sleep quality among older adults in Spain, including assessment methods, associated factors, and interventions, and to identify implications for healthy aging and ",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43162880/"
+    }
+  ],
+  "urls": [
+    "https://heho.com.tw/archives/390122",
+    "https://heho.com.tw/archives/390119",
+    "https://pubmed.ncbi.nlm.nih.gov/43165778/",
+    "https://pubmed.ncbi.nlm.nih.gov/43162880/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/KorqCMvCLKQ",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
