@@ -45,6 +45,7 @@ def download_repo_bytes(rel_path: str, timeout: int = 35) -> bytes:
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT_DIR / "data" / "local_synced_dates.json"
+INDEX_CACHE_FILE = ROOT_DIR / "data" / "obsidian_index_cache.md"
 OBSIDIAN_BASE = Path(
     "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/200健康/210 fu日常每日健康報"
 )
@@ -91,18 +92,33 @@ def fetch_remote_archive_list() -> list[dict[str, Any]]:
 def update_obsidian_index(title_clean: str, category: str, date_str: str) -> None:
     try:
         index_path = OBSIDIAN_BASE / "INDEX.md"
-        if not index_path.exists():
+        content: str | None = None
+        if index_path.exists():
+            try:
+                content = index_path.read_text(encoding="utf-8")
+            except PermissionError:
+                content = None
+        if content is None and INDEX_CACHE_FILE.exists():
+            content = INDEX_CACHE_FILE.read_text(encoding="utf-8")
+        if not content:
             return
-        content = index_path.read_text(encoding="utf-8")
+
         wiki_target = f"[[{title_clean}/{title_clean}\\|檢視圖卡與早安報]]"
         if f"[[{title_clean}/{title_clean}" in content:
+            INDEX_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            INDEX_CACHE_FILE.write_text(content, encoding="utf-8")
             return
 
         new_row = f"| {title_clean} | `#健康報/{category}` | **fu日常・雲端全自動可愛風** | {date_str} | {wiki_target} |"
         marker = "| :--- | :--- | :--- | :---: | :--- |"
         if marker in content:
             content = content.replace(marker, f"{marker}\n{new_row}", 1)
-            index_path.write_text(content, encoding="utf-8")
+            INDEX_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            INDEX_CACHE_FILE.write_text(content, encoding="utf-8")
+            # 使用新建暫存檔＋原子替換，避免 macOS 背後 launchd 因舊檔 iCloud 權限無法覆寫 INDEX.md
+            tmp_path = OBSIDIAN_BASE / ".INDEX.md.tmp"
+            tmp_path.write_text(content, encoding="utf-8")
+            tmp_path.replace(index_path)
     except Exception as exc:
         print(f"⚠️ INDEX.md 更新略過（不影響主筆記寫入）：{exc}", file=sys.stderr)
 
