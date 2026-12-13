@@ -119,10 +119,10 @@ WEEKDAY_THEMES = {
     0: {
         "tag": "週一｜飲食與斷食",
         "category": "飲食與斷食",
-        "focus": "粒線體重編、溫和 12-14 小時隔夜斷食、去五辛純淨全素飲食、餐後血糖平穩與代謝指標（如 HOMA-IR、HbA1c）。",
-        "pubmed_query": '("intermittent fasting"[Title/Abstract] OR "time-restricted eating"[Title/Abstract] OR "plant-based diet"[Title/Abstract]) AND (glucose[Title/Abstract] OR metabolism[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
-        "rss_keywords": ["fasting", "diet", "plant", "blood sugar", "glucose", "diabetes", "nutrition", "gut", "飲食", "斷食", "血糖", "素食", "營養", "代謝"],
-        "default_scene": "an adorable chubby glowing golden mitochondrion mascot smiling happily beside a cute wooden bowl of fresh leafy greens, a smiling steaming cup of warm soy milk, and a cute round pastel wooden clock",
+        "focus": "粒線體能量代謝、溫和 12-14 小時隔夜輕斷食、均衡原型食物飲食（優質蛋白如魚蛋豆肉搭蔬果、少精緻糖）、餐後血糖平穩與代謝保養。",
+        "pubmed_query": '("intermittent fasting"[Title/Abstract] OR "time-restricted eating"[Title/Abstract] OR "mediterranean diet"[Title/Abstract] OR "balanced diet"[Title/Abstract]) AND (glucose[Title/Abstract] OR metabolism[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
+        "rss_keywords": ["fasting", "diet", "protein", "blood sugar", "glucose", "diabetes", "nutrition", "gut", "飲食", "斷食", "血糖", "蛋白質", "營養", "代謝"],
+        "default_scene": "an adorable chubby glowing golden mitochondrion mascot smiling happily beside a cute wooden bowl of colorful fresh veggies and wholesome food, a smiling steaming warm teacup, and a cute round pastel wooden clock",
     },
     1: {
         "tag": "週二｜運動與肌肉",
@@ -130,7 +130,7 @@ WEEKDAY_THEMES = {
         "focus": "超慢跑（Zone 2 低強度有氧）、肌少症預防、骨骼肌粒線體新生與日常柔和律動。",
         "pubmed_query": '("aerobic exercise"[Title/Abstract] OR walking[Title/Abstract] OR jogging[Title/Abstract] OR sarcopenia[Title/Abstract]) AND (muscle[Title/Abstract] OR mitochondria[Title/Abstract] OR "older adults"[Title/Abstract]) AND Humans[MeSH]',
         "rss_keywords": ["exercise", "walking", "muscle", "fitness", "sarcopenia", "aerobic", "heart", "運動", "超慢跑", "肌少", "肌肉", "散步", "關節"],
-        "default_scene": "a cute chubby glowing golden mitochondrion wearing a pastel mint headband joyfully doing slow jogging on a sunlit wooden park path with sprouting little green leaves and a cheering smiling soy milk cup",
+        "default_scene": "a cute chubby glowing golden mitochondrion wearing a pastel mint headband joyfully doing slow jogging on a sunlit wooden park path with sprouting little green leaves and a cheering smiling warm teacup",
     },
     2: {
         "tag": "週三｜睡眠與壓力",
@@ -143,7 +143,7 @@ WEEKDAY_THEMES = {
     3: {
         "tag": "週四｜大腦與神經",
         "category": "大腦與神經",
-        "focus": "腦部粒線體能量代謝、記憶力與專注力保養、神經抗發炎、植物性好油脂（如亞麻仁油、核桃、藻油 DHA）。",
+        "focus": "腦部粒線體能量代謝、記憶力與專注力保養、神經抗發炎、優質好油脂與 Omega-3（如深海魚、核桃、橄欖油、亞麻仁油）。",
         "pubmed_query": '("cognitive health"[Title/Abstract] OR "brain aging"[Title/Abstract] OR memory[Title/Abstract] OR dementia[Title/Abstract]) AND (nutrition[Title/Abstract] OR lifestyle[Title/Abstract] OR mitochondria[Title/Abstract]) AND Humans[MeSH]',
         "rss_keywords": ["brain", "memory", "cognitive", "alzheimer", "dementia", "neuro", "omega", "大腦", "記憶", "失智", "神經", "專注", "認知"],
         "default_scene": "a cute chubby glowing golden mitochondrion wearing tiny round glasses cheerfully holding a glowing warm lightbulb surrounded by cute happy walnuts and pastel ginkgo leaves",
@@ -151,10 +151,10 @@ WEEKDAY_THEMES = {
     4: {
         "tag": "週五｜皮膚與抗老化",
         "category": "皮膚與抗老化",
-        "focus": "細胞粒線體抗老化機制、抗氧化防禦、反式白藜蘆醇與 Amla 印度醋栗植萃保養、溫和防曬與內外平衡。",
+        "focus": "細胞粒線體抗老化機制、抗氧化防禦、蔬果多酚與優質蛋白保養、溫和防曬與內外平衡。",
         "pubmed_query": '(resveratrol[Title/Abstract] OR "skin aging"[Title/Abstract] OR polyphenols[Title/Abstract] OR antioxidant[Title/Abstract]) AND (aging[Title/Abstract] OR mitochondria[Title/Abstract] OR inflammation[Title/Abstract]) AND Humans[MeSH]',
         "rss_keywords": ["aging", "longevity", "skin", "antioxidant", "polyphenol", "resveratrol", "cell", "抗老", "皮膚", "抗氧化", "老化", "植萃", "膠原"],
-        "default_scene": "a cute glowing rosy-cheeked golden mitochondrion happily hugging fresh green Amla gooseberries and botanical leaves beside a smiling warm soy milk cup in soft morning light",
+        "default_scene": "a cute glowing rosy-cheeked golden mitochondrion happily hugging fresh colorful berries and botanical leaves beside a smiling warm teacup in soft morning light",
     },
     5: {
         "tag": "週末｜前沿科學與特殊保養",
@@ -170,7 +170,7 @@ WEEKDAY_THEMES = {
         "focus": "近期最新發表的粒線體基礎醫學、營養保健或細胞自噬前沿研究，轉化為長輩在家就能安心實踐的小習慣。",
         "pubmed_query": '("healthy aging"[Title/Abstract] OR autophagy[Title/Abstract] OR "preventive medicine"[Title/Abstract]) AND (diet[Title/Abstract] OR exercise[Title/Abstract] OR longevity[Title/Abstract]) AND Humans[MeSH]',
         "rss_keywords": ["aging", "longevity", "autophagy", "wellness", "prevention", "diet", "長壽", "健康", "預防", "保養", "生活", "飲食"],
-        "default_scene": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling soy milk mug, tiny butterflies, and fresh green sprouts",
+        "default_scene": "a cute chubby glowing golden mitochondrion sitting happily on a cozy sunny garden bench with a warm smiling teacup, tiny butterflies, and fresh green sprouts",
     },
 }
 
@@ -435,14 +435,14 @@ def extract_card_metadata(
     """使用 Gemini Free Tier 提煉可愛圖卡的大字標題、3 條帶【高亮詞】重點、今日小行動與可愛繪本插畫英文場景。"""
     prompt = f"""請根據以下「fu日常」健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（純 JSON，不要加 ```json）：
 {{
-  "title": "10～14 字以內親切吸睛的主標題（台灣繁體中文）",
+  "title": "10～14 字以內親切吸睛的主標題（自然台灣繁體中文，勿用「小貼士」或直接照抄星期主題）",
   "bullets": [
     "第 1 條重點（10～15 字，請把最關鍵的 1 個詞或數字用【】框起來方便高亮，例如：飯後原地【超慢跑 15 分鐘】穩血糖）",
     "第 2 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）",
     "第 3 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）"
   ],
-  "action_tip": "12～18 字以內的親切日常小行動（例如：今晚看電視時，輕鬆原地超慢跑 10 分鐘）",
-  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props (warm soy milk cup, fresh veggies, running path, cozy blanket, etc.). Strictly NO text."
+  "action_tip": "12～18 字以內的親切日常小行動（不要加【】括號，適合一般非素食台灣家庭長輩，例如：今晚看電視時，輕鬆原地超慢跑 10 分鐘）",
+  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props (warm teacup, fresh colorful food, running path, cozy blanket, etc.). Strictly NO text."
 }}
 
 今日健康日報：
@@ -453,14 +453,16 @@ def extract_card_metadata(
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
         data = json.loads(raw)
         bullets = [str(b).strip() for b in data.get("bullets", []) if str(b).strip()][:3]
+        raw_tip = re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip()
+        raw_title = str(data.get("title") or fallback_title).replace("小貼士", "小撇步").strip()[:18]
         return {
-            "title": str(data.get("title") or fallback_title).strip()[:18],
+            "title": raw_title,
             "bullets": bullets or [
                 "規律【超慢跑 15 分鐘】喚醒細胞活力",
-                "【去五辛純淨全素】讓身體少負擔",
-                "【40–50°C 溫豆漿】搭植萃好吸收",
+                "多吃【原型食物】均衡營養少負擔",
+                "補足【優質蛋白】與多樣蔬果護體力",
             ],
-            "action_tip": str(data.get("action_tip") or "今天飯後輕鬆散步或超慢跑 10 分鐘").strip()[:22],
+            "action_tip": (raw_tip or "今天飯後輕鬆散步或超慢跑 10 分鐘")[:22],
             "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
         }
     except Exception as exc:
@@ -469,8 +471,8 @@ def extract_card_metadata(
             "title": fallback_title[:18],
             "bullets": [
                 "規律【超慢跑 15 分鐘】喚醒細胞活力",
-                "【去五辛純淨全素】讓身體少負擔",
-                "【40–50°C 溫豆漿】搭植萃好吸收",
+                "多吃【原型食物】均衡營養少負擔",
+                "補足【優質蛋白】與多樣蔬果護體力",
             ],
             "action_tip": "今天飯後輕鬆散步或超慢跑 10 分鐘",
             "scene_prompt": theme["default_scene"],

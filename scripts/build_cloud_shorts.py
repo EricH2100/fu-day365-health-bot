@@ -530,7 +530,7 @@ def main() -> None:
     header = str(payload.get("tag") or "每日健康報")
     meta = payload.get("card_meta") or {}
     title = str(meta.get("title") or payload.get("title") or "每日健康保養")
-    bullets = list(meta.get("bullets") or ["規律超慢跑活細胞", "去五辛純淨全素飲食", "溫豆漿搭植萃保養"])
+    bullets = list(meta.get("bullets") or ["規律超慢跑活細胞", "均衡原型食物少負擔", "優質蛋白搭多樣蔬果"])
     action_tip = str(meta.get("action_tip") or "今天一起輕鬆保養身體")
 
     print(f"[{date_str}] 開始雲端合成 9:16 台灣軟萌童音微動 Shorts：《{title}》...", flush=True)
