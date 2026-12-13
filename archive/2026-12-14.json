@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-14",
+  "weekday": "週一",
+  "category": "飲食與斷食",
+  "skipped": false,
+  "tag": "週一｜飲食與斷食",
+  "title": "均衡飲食輕鬆健康",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月14日\n均衡原型食物飲食，搭配適當的隔夜輕斷食，可以幫助身體調節能量代謝，穩定餐後血糖，對於健康非常有益，讓我們一起輕鬆享受健康生活。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-14.png",
+  "card_meta": {
+    "title": "均衡飲食輕鬆健康",
+    "bullets": [
+      "均衡原型食物【飲食】有助於穩定血糖",
+      "適當的【隔夜斷食】可以調節能量代謝",
+      "均衡【營養】攝取對健康非常有益"
+    ],
+    "action_tip": "今天晚餐後，輕鬆散步15分鐘",
+    "scene_prompt": "A chubby golden mitochondrion smilingly holds a warm teacup and sits on a cozy blanket surrounded by fresh colorful food."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Intermittent fasting completely reverses diabetes in mice, even on a high-fat diet",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Fri, 11 Dec 2026 07:32",
+      "abstract": "Intermittent fasting completely reversed diabetes in mice, even when they continued eating a high-fat diet. University of Michigan researchers found that extended breaks between meals allowed stressed pancreatic cells to recover and improve their ability to store and release insu",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261209060235.htm"
+    },
+    {
+      "title": "7種「天然」降血糖食材一次看！怎麼吃最穩糖、食用禁忌全整理",
+      "journal": "Heho 台灣健康",
+      "pubdate": "Fri, 11 Dec 2026 10:21",
+      "abstract": "本文重點整理 沒有食物能直接取代藥物 ：日常所稱的「降血糖食物」，核心作用是透過高膳食纖維、植化素延緩糖分吸收、幫助 穩定餐後血糖 。 人體實證較明確的 4 種食材 ： 秋葵、苦瓜、海帶（褐藻）、洋蔥 已有國際人體臨床試驗或統合分析支持其輔助穩糖效益。 山藥是澱粉，要取代白飯 ：山藥屬於全穀雜糧類，吃山藥時應減少白飯份量，切勿當作一般蔬菜配飯吃。 特定族群須留意禁忌 ：腎結石體質者秋葵勿過量、甲狀腺亢進者海帶須限碘、服藥中的糖友吃苦瓜萃取物須防低血糖。 現代人飲食精緻、外食比例高，若缺乏運動，血糖容易大幅波動，長期下來便可能增加糖尿病風險。除了規律作息與",
+      "url": "https://heho.com.tw/archives/8468"
+    },
+    {
+      "pmid": "43142415",
+      "title": "Metabolic signature of Mediterranean diet adherence and risk of dementia: a prospective analysis in the UK Biobank cohort",
+      "journal": "PubMed・European journal of nutrition",
+      "pubdate": "2026 Dec",
+      "abstract": "Adherence to the Mediterranean diet (MD) has been linked to lower dementia risk, yet the biological mechanisms remain poorly understood. We aimed to identify a plasma metabolic signature of MD adherence and evaluate its association with dementia risk and its subtypes. We analyzed 92,299 UK Biobank participants with available nuclear magne",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43142415/"
+    },
+    {
+      "pmid": "43131048",
+      "title": "Early vs Late Time-Restricted Eating in Youths With Obesity: A Randomized Clinical Trial",
+      "journal": "PubMed・JAMA network open",
+      "pubdate": "2026 Dec",
+      "abstract": "Time-restricted eating (TRE) is a simple, low-cost, potentially scalable intervention for youths with obesity; however, whether timing of the eating window influences outcomes remains unclear. To compare the effectiveness of late TRE (lTRE) vs early TRE (eTRE) in reducing percentage of the 95th percentile for body mass index (BMI) at 24 w",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43131048/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261209060235.htm",
+    "https://heho.com.tw/archives/8468",
+    "https://pubmed.ncbi.nlm.nih.gov/43142415/",
+    "https://pubmed.ncbi.nlm.nih.gov/43131048/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/XM238YapdDw",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
