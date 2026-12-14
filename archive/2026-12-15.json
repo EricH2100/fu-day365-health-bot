@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-15",
+  "weekday": "週二",
+  "category": "運動與肌肉",
+  "skipped": false,
+  "tag": "週二｜運動與肌肉",
+  "title": "超慢跑促進肌肉新生",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月15日\n超慢跑不僅能預防肌少症，還能促進骨骼肌粒線體新生，讓身體更健康。除了運動，均衡的飲食也很重要，適量的蛋白質攝取可以幫助維持肌肉量。今天，讓我們一起關注肌肉健康，從超慢跑和均衡飲食開始，輕鬆保養身體。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-15.png",
+  "card_meta": {
+    "title": "超慢跑促進肌肉新生",
+    "bullets": [
+      "超慢跑【預防】肌少症",
+      "均衡飲食需【適量】蛋白質",
+      "超慢跑促進【骨骼肌】新生"
+    ],
+    "action_tip": "今晚看電視時，輕鬆原地超慢跑10分鐘",
+    "scene_prompt": "A chubby golden mitochondrion character happily runs on a colorful path with a warm teacup and fresh fruits nearby."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Creatine may help build muscle and strength even without exercise",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Sun, 13 Dec 2026 00:47",
+      "abstract": "A 12-week study found that creatine supplementation helped middle-aged adults gain lean tissue and strength even without a structured exercise program. Those who combined creatine with exercise and dieting also experienced greater improvements in body composition, suggesting the ",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261212222006.htm"
+    },
+    {
+      "title": "A hidden and potentially curable cause of high blood pressure may affect millions",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Sat, 05 Dec 2026 18:50",
+      "abstract": "Scientists have uncovered hidden nighttime hormone surges that could explain why a common and potentially curable cause of high blood pressure often goes undiagnosed. An innovative wearable device could help doctors detect these abnormalities earlier, potentially preventing heart",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261203012630.htm"
+    },
+    {
+      "pmid": "43172269",
+      "title": "Wearable exoskeleton-assisted gait training in an elderly patient with cardiac arrest-related ICU-acquired weakness: A case report",
+      "journal": "PubMed・Medicine",
+      "pubdate": "2026 Dec",
+      "abstract": "Intensive care unit-acquired weakness (ICU-AW) can markedly delay the recovery of standing balance and independent ambulation after critical illness, particularly in older adults. Overground wearable-exoskeleton robot-assisted gait training (RAGT) may enable high-repetition task-specific stepping practice with graded assistance. An 83-yea",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43172269/"
+    },
+    {
+      "pmid": "43171538",
+      "title": "Effectiveness of a Sarcopenia-Specific Multimodal Ayurveda Treatment Approach (MAT) on Autonomic and Cognitive Function and Myokines in Adults With Sarcopenia: Protocol for an Open-Label Randomized Controlled Trial",
+      "journal": "PubMed・JMIR research protocols",
+      "pubdate": "2026 Dec",
+      "abstract": "The administration of Ayurveda interventions can positively impact physical and mental well-being in age-related sarcopenia. However, robust clinical evidence supporting their efficacy remains limited. A randomized controlled trial (RCT) of multimodal Ayurveda treatment (MAT) in age-related sarcopenia can lay the foundation for further va",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43171538/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261212222006.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261203012630.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43172269/",
+    "https://pubmed.ncbi.nlm.nih.gov/43171538/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/qBq7UrFaV-c",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
