@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-16",
+  "weekday": "週三",
+  "category": "睡眠與壓力",
+  "skipped": false,
+  "tag": "週三｜睡眠與壓力",
+  "title": "週三｜睡眠與壓力",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月16日\n白天多曝曬明亮的光線，可以幫助改善夜間的睡眠質量，讓身體得到更好的休息和修復。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-16.png",
+  "card_meta": {
+    "title": "週三｜睡眠與壓力",
+    "bullets": [
+      "規律【超慢跑 15 分鐘】喚醒細胞活力",
+      "多吃【原型食物】均衡營養少負擔",
+      "補足【優質蛋白】與多樣蔬果護體力"
+    ],
+    "action_tip": "今天飯後輕鬆散步或超慢跑 10 分鐘",
+    "scene_prompt": "an adorable chubby glowing golden mitochondrion peacefully napping on a fluffy pastel cloud under a friendly crescent moon and tiny stars beside a cozy warm herbal teacup"
+  },
+  "pubmed_articles": [
+    {
+      "title": "The secret to deeper, more restorative sleep may begin long before bedtime",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Mon, 14 Dec 2026 08:10",
+      "abstract": "Getting more bright light during the day could be a surprisingly simple way to improve sleep at night. Researchers found that people with brighter daytime light exposure tended to fall asleep earlier, while those with more consistent light routines experienced deeper, more restor",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261211205623.htm"
+    },
+    {
+      "title": "Cannabis may be ruining your sleep without you even realizing it",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Fri, 11 Dec 2026 08:44",
+      "abstract": "Cannabis may be doing more harm than good for sleep, according to a decades-long study that linked marijuana use to more fragmented and less efficient sleep. Surprisingly, users generally did not notice the decline in sleep quality detected by wearable monitors.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261209235648.htm"
+    },
+    {
+      "pmid": "43167484",
+      "title": "Are cognitive arousal and dysfunctional beliefs and attitudes about sleep associated with probable shift work disorder across different work schedules?",
+      "journal": "PubMed・Journal of clinical sleep medicine : JCSM : official publication of the American Academy of Sleep Medicine",
+      "pubdate": "2026 Dec",
+      "abstract": "The study replicated previous findings on the role of insomnia-related cognitive variables in Shift Work Disorder (SWD) and extended this research to a sample of Norwegian nurses working rotating day/evening schedules. 661 nurses (87.6% women) participating in wave 15 of the \"SUrvey of Shift work, Sleep and Health\" (response rate of 66.3%",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43167484/"
+    },
+    {
+      "pmid": "43165329",
+      "title": "Effects of health and lifestyle factors on the associations among dopamine, cortical thickness, and executive function",
+      "journal": "PubMed・Behavioral neuroscience",
+      "pubdate": "2026 Dec",
+      "abstract": "Dopamine signaling is critical for optimal cognitive performance as we age, especially in mesocortical prefrontal-parietal networks; however, dopamine declines significantly with age. Two common single-nucleotide polymorphisms, catechol-O-methyltransferase Val 158Met (rs4680) and dopamine receptor D2 C957T (rs6277), influence genetic pred",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43165329/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261211205623.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261209235648.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43167484/",
+    "https://pubmed.ncbi.nlm.nih.gov/43165329/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/N7GWuhpqJbk",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "每日健康報"
+}
