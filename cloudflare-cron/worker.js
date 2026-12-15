@@ -1,8 +1,8 @@
 /**
  * fu日常｜Cloudflare Workers 免費毫秒級精準定時鬧鐘（0 丟單、永久 $0）
  *
- * 排程（Cron Trigger）：58 23 * * * （= 台灣時間每天早上 07:58 準點觸發）
- * 作用：直接呼叫 GitHub workflow_dispatch 立即啟動生成並於 ~08:00 準時推播 LINE。
+ * 排程（Cron Trigger）：58 21 * * * （= 台灣時間每天早上 05:58 準點觸發）
+ * 作用：直接呼叫 GitHub workflow_dispatch 立即啟動生成並於 ~06:00 準時推播 LINE。
  *
  * 需在 Cloudflare Worker Settings -> Variables and Secrets 新增 1 個 Secret：
  *   GH_DISPATCH_TOKEN : 具備 EricH2100/fu-day365-health-bot 的 Actions: Read and write 權限之 GitHub Token
@@ -41,7 +41,7 @@ async function triggerGitHubWorkflow(env) {
 }
 
 export default {
-  // 每天台灣時間 07:58（UTC 23:58）由 Cloudflare 全球邊緣節點準點觸發
+  // 每天台灣時間 05:58（UTC 21:58）由 Cloudflare 全球邊緣節點準點觸發
   async scheduled(event, env, ctx) {
     ctx.waitUntil(triggerGitHubWorkflow(env));
   },
@@ -49,7 +49,7 @@ export default {
   // 開啟網址時只顯示健康狀態，不誤觸發推播
   async fetch(request, env) {
     return new Response(
-      JSON.stringify({ service: "fu日常 07:58 精準鬧鐘", status: "ready", schedule_taipei: "07:58 daily" }),
+      JSON.stringify({ service: "fu日常 05:58 精準鬧鐘", status: "ready", schedule_taipei: "05:58 daily" }),
       { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
   },

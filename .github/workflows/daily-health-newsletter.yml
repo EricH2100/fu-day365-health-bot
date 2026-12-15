@@ -2,9 +2,9 @@ name: fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)
 
 on:
   schedule:
-    # 主鬧鐘改由 Cloudflare Workers 每天台灣時間 07:58 毫秒級精準觸發 workflow_dispatch（0 丟單）
-    # 這裡保留一個冷門錯峰兜底鬧鐘（台灣 08:07 = UTC 00:07），若已發過會自動去重跳過
-    - cron: "7 0 * * *"
+    # 主鬧鐘改由 Cloudflare Workers 每天台灣時間 05:58 (UTC 21:58) 毫秒級精準觸發 workflow_dispatch（0 丟單）
+    # 這裡保留一個錯峰兜底鬧鐘（台灣 06:07 = UTC 22:07），若已發過會自動去重跳過
+    - cron: "7 22 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
