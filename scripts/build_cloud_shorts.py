@@ -155,8 +155,20 @@ LINE 版型 B 早安報：
         if isinstance(parsed, list) and len(parsed) == 4:
             cleaned = []
             for idx, item in enumerate(parsed):
-                sub = str(item.get("subtitle") or defaults[idx]["subtitle"]).replace("小貼士", "小撇步").strip()[:20]
-                sp = str(item.get("speech") or defaults[idx]["speech"]).replace("小貼士", "小撇步").replace("質量", "品質").strip()
+                sub = str(item.get("subtitle") or defaults[idx]["subtitle"]).strip()
+                sp = str(item.get("speech") or defaults[idx]["speech"]).strip()
+                for src, dst in [
+                    ("小貼士", "小撇步"),
+                    ("質量", "品質"),
+                    ("氧化應激", "氧化壓力"),
+                    ("炎症", "發炎"),
+                    ("抗炎", "抗發炎"),
+                    ("通過", "透過"),
+                    ("補充劑", "保健品"),
+                ]:
+                    sub = sub.replace(src, dst)
+                    sp = sp.replace(src, dst)
+                sub = sub[:20]
                 if len(sp) >= 16:
                     cleaned.append({"subtitle": sub, "speech": sp})
             if len(cleaned) == 4:

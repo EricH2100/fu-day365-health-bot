@@ -183,6 +183,46 @@ def env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
 
 
+# 台灣醫療與日常慣用語自動糾偏表（避免 70B 偶爾夾雜大陸書面語）
+TAIWAN_ZH_REPLACEMENTS = [
+    ("氧化應激", "氧化壓力"),
+    ("炎症反應", "發炎反應"),
+    ("抗炎", "抗發炎"),
+    ("炎症", "發炎"),
+    ("通過", "透過"),
+    ("質量", "品質"),
+    ("小貼士", "小撇步"),
+    ("視頻", "影片"),
+    ("信息", "資訊"),
+    ("補充劑", "保健品"),
+    ("血糖水平", "血糖數值"),
+    ("發炎水平", "發炎指數"),
+    ("荷爾蒙水平", "荷爾蒙濃度"),
+    ("點贊", "按讚"),
+    ("睡眠質量", "睡眠品質"),
+]
+
+# 排除對一般長輩過於晦澀的純植物化學成分綜述與實驗計畫書
+OBSCURE_PAPER_KEYWORDS = (
+    "phytochemistry",
+    "metabolomics",
+    "pharmacognosy",
+    "abstract supplement",
+    "comprehensive review of radix",
+    "chemical compounds",
+    "protocol for an open-label",
+    "study protocol",
+    "in vitro",
+)
+
+
+def normalize_taiwan_zh(text: str) -> str:
+    out = text
+    for src, dst in TAIWAN_ZH_REPLACEMENTS:
+        out = out.replace(src, dst)
+    return out
+
+
 def load_pdca_overrides() -> dict[str, Any]:
     if not PDCA_OVERRIDES_PATH.exists():
         return {}
@@ -321,19 +361,22 @@ def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int =
                 continue
             pmid = (pmid_el.text or "").strip()
             title = "".join(title_el.itertext()).strip().rstrip(".")
-            if not pmid or not title or "Abstract Supplement" in title:
+            if not pmid or not title:
                 continue
             journal_el = art.find(".//Journal/Title")
             journal = (journal_el.text or "PubMed 人類研究").strip() if journal_el is not None else "PubMed 人類研究"
+            ab_els = art.findall(".//Abstract/AbstractText")
+            abstract = " ".join("".join(e.itertext()).strip() for e in ab_els)[:1000]
+            if not abstract:
+                continue
+            low_blob = f"{title} {journal} {abstract[:300]}".lower()
+            if "molecules (basel" in journal.lower() or any(bad in low_blob for bad in OBSCURE_PAPER_KEYWORDS):
+                continue
             year_el = art.find(".//JournalIssue/PubDate/Year")
             month_el = art.find(".//JournalIssue/PubDate/Month")
             pubdate = " ".join(
                 x for x in [(year_el.text or "").strip() if year_el is not None else "", (month_el.text or "").strip() if month_el is not None else ""] if x
             )
-            ab_els = art.findall(".//Abstract/AbstractText")
-            abstract = " ".join("".join(e.itertext()).strip() for e in ab_els)[:1000]
-            if not abstract:
-                continue
             articles.append(
                 {
                     "pmid": pmid,
@@ -397,7 +440,7 @@ def generate_daily_article(
 
     if pubmed_articles:
         refs_context = "\n".join(
-            f"- 來源：{a['journal']}（{a.get('pubdate', '')}）｜標題：{a['title']}\n  摘要：{a.get('abstract', '（無摘要）')}\n  網址：{a['url']}"
+            f"- {'【首選大眾科普】' if 'ScienceDaily' in a['journal'] or 'Heho' in a['journal'] else '【備選醫學論文】'}來源：{a['journal']}（{a.get('pubdate', '')}）｜標題：{a['title']}\n  摘要：{a.get('abstract', '（無摘要）')}\n  網址：{a['url']}"
             for a in pubmed_articles
         )
     else:
@@ -420,14 +463,14 @@ def generate_daily_article(
 今日星期主題標籤：{theme['tag']}
 今日撰寫焦點：{theme['focus']}
 
-以下是系統今天從『權威人類健康 RSS（ScienceDaily／台灣 Heho 健康）』與『PubMed 人類臨床研究（含完整摘要）』即時抓回來的真實資料，請**從中挑選 1 篇最貼近台灣長輩與家庭日常、最有記憶點的研究**，深入轉譯成高資訊量的「fu日常」早安報（切勿把 4 篇混寫成空泛口號）：
+以下是系統今天抓回來的真實人類健康資料。請**務必優先從標註「【首選大眾科普】」的 ScienceDaily 或 Heho 台灣健康中挑選 1 篇最貼近台灣家庭日常的研究**深入轉譯（只有當首選科普完全不合適時才改選備選論文；嚴禁挑選冷門中藥化學成分清單或堆疊專業化學分子名詞與拉丁學名）：
 {refs_context}
 
 以下是最近 30 天已經發過的主題，請務必避開重複的切入角度：
 {recent_topics}{pdca_block}
 
 重要提醒（務必逐條遵守）：
-1. 全程使用道地台灣繁體中文（勿用「小貼士」「質量」「視頻」等中國或香港用語），嚴禁 Markdown 星號 `**` 或井號 `#`。
+1. 全程使用道地台灣口語繁體中文（用「透過」非「通過」、「發炎」非「炎症」、「氧化壓力」非「氧化應激」、「品質」非「質量」、「小撇步」非「小貼士」、「保健品」非「補充劑」），嚴禁 Markdown 星號 `**` 或井號 `#`。
 2. 頻道名稱為「fu日常」，請勿提及舊名稱（如 fo.lab 或 只做一件事）。
 3. 對象是一般非素食台灣家庭與長輩，不要預設吃素或五辛禁忌。
 4. 開頭第一行固定為：`⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。`
@@ -437,8 +480,8 @@ def generate_daily_article(
    - `早安！這裡是 fu日常 ☀️`
    - `今天是 {date_label}`
    - 空行
-   - `🔍 新發現：`（60～80 字，明確點出該篇研究的具體發現、數據、成分或反常識亮點）
-   - `💡 為什麼：`（45～65 字，用生活化比喻白話講清楚身體原理或原因）
+   - `🔍 新發現：`（60～80 字，明確點出該篇研究的具體發現、數據或反常識亮點，唸起來自然像聊天）
+   - `💡 為什麼：`（45～65 字，用生活化比喻白話講清楚身體原理，絕不照抄英文化學專有名詞）
    - `✅ 這樣做：`（55～75 字，給出 1～2 個具體可量化的做法或提醒，寫明時間、份量、頻率或留意族群）
    - 空行
    - `💛 fu日常 · 陪家人一起輕鬆保養每一天`
@@ -449,7 +492,7 @@ def generate_daily_article(
     if not raw_text:
         raise RuntimeError("文字模型回傳空內容。")
 
-    cleaned = clean_markdown_for_line(raw_text)
+    cleaned = normalize_taiwan_zh(clean_markdown_for_line(raw_text))
     # 若未特別設定 APPEND_CITATIONS=true，保持極簡 LINE 版面不附長網址清單（文獻仍留存於 history.json 備查）
     final_article = (
         append_verified_citations(cleaned, pubmed_articles)
@@ -494,7 +537,7 @@ def generate_obsidian_deep_dive(
 """
     try:
         raw = call_free_text_llm(client, "", prompt)
-        return raw.strip()
+        return normalize_taiwan_zh(raw.strip())
     except Exception as exc:
         print(f"⚠️ Obsidian 深讀版生成略過：{exc}", file=sys.stderr)
         return ""
@@ -517,18 +560,22 @@ def extract_card_metadata(
     theme: dict[str, str],
     fallback_title: str,
 ) -> dict[str, Any]:
-    """提煉可愛圖卡的大字標題、3 條緊扣今日研究的邏輯重點（發現→原因→做法）、今日小行動與繪本英文場景。"""
+    """提煉可愛圖卡的大字標題、3 條自然順口的台灣白話重點（發現→原因→做法）、今日小行動與繪本英文場景。"""
     prompt = f"""請根據以下「fu日常」今日健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（只輸出純 JSON 物件，不要加任何說明或 ```json）：
 {{
-  "title": "10～14 字以內吸睛有記憶點的主標題（道地台灣繁體中文，直接點出今日核心發現，勿用「小貼士」或直接照抄星期主題）",
+  "title": "10～14 字以內順口吸睛的台灣繁中主標題（唸起來像完整標題，例如『皮膚好菌幫你守住年輕』，不要太短像詞彙碎片）",
   "bullets": [
-    "第 1 條【關鍵發現／數字】（10～16 字，用【】框出 1 個最核心的詞或數字，例如：葡萄糖胺研究【風險增 25%】需留意）",
-    "第 2 條【背後原因／原理】（10～16 字，用【】框出 1 個關鍵詞，說明為什麼）",
-    "第 3 條【具體日常做法】（10～16 字，用【】框出 1 個可量化詞，說明怎麼做）"
+    "第 1 條【關鍵發現】（12～18 字，必須是有動詞、唸起來自然流暢的台灣白話短句，並用【】框出 1 個關鍵詞）",
+    "第 2 條【背後原因】（12～18 字，同樣是自然完整白話短句，用【】框出 1 個關鍵詞）",
+    "第 3 條【生活做法】（12～18 字，具體好執行、像跟長輩說話的自然短句，用【】框出 1 個關鍵詞）"
   ],
-  "action_tip": "12～18 字以內的具體日常小行動（不要加【】括號，適合一般非素食台灣家庭長輩，切勿重複空泛口號）",
+  "action_tip": "12～18 字以內親切自然的一句具體行動（不要加【】括號，例如：今晚洗澡水溫別太燙，洗完馬上擦乳液）",
   "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's specific health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props. Strictly NO text."
 }}
+
+【極重要：圖卡文字順口度正反例（務必遵守）】
+- ❌ 嚴禁機翻名詞堆疊（念起來卡住）：「地骨皮研究【181種化合物】」、「化合物【抗氧化】作用」、「食用富含【多酚】食物」、「多吃魚類和豆製品」
+- ✅ 正確示範（自然順口像台灣人說話）：「皮膚表面有【隱形好菌】默默守護」、「過度清潔容易【洗掉天然保護層】」、「洗澡水溫【別太燙】才能鎖住水分」
 
 今日健康日報：
 {article_text[:2500]}
@@ -536,20 +583,15 @@ def extract_card_metadata(
     try:
         raw = call_free_text_llm(client, "", prompt)
         data = _parse_json_object(raw)
-        bullets = [str(b).strip() for b in data.get("bullets", []) if str(b).strip()][:3]
-        raw_tip = re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip()
-        raw_title = (
-            str(data.get("title") or fallback_title)
-            .replace("小貼士", "小撇步")
-            .replace("質量", "品質")
-            .strip()[:18]
-        )
+        bullets = [normalize_taiwan_zh(str(b).strip()) for b in data.get("bullets", []) if str(b).strip()][:3]
+        raw_tip = normalize_taiwan_zh(re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip())
+        raw_title = normalize_taiwan_zh(str(data.get("title") or fallback_title).strip())[:18]
         return {
             "title": raw_title,
             "bullets": bullets or [
-                "掌握【今日新知】守護細胞活力",
-                "多吃【原型食物】均衡營養少負擔",
-                "規律【溫和活動】維持代謝與體力",
+                "跟著今日新知，幫細胞【充飽好元氣】",
+                "三餐多吃【原型食物】營養均衡少負擔",
+                "飯後起身【溫和散步】維持代謝好體力",
             ],
             "action_tip": (raw_tip or "今天飯後輕鬆散步 15 分鐘幫助代謝")[:22],
             "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
@@ -557,11 +599,11 @@ def extract_card_metadata(
     except Exception as exc:
         print(f"⚠️ 提煉圖卡摘要失敗，改用預設欄位：{exc}", file=sys.stderr)
         return {
-            "title": fallback_title[:18],
+            "title": normalize_taiwan_zh(fallback_title)[:18],
             "bullets": [
-                "掌握【今日新知】守護細胞活力",
-                "多吃【原型食物】均衡營養少負擔",
-                "規律【溫和活動】維持代謝與體力",
+                "跟著今日新知，幫細胞【充飽好元氣】",
+                "三餐多吃【原型食物】營養均衡少負擔",
+                "飯後起身【溫和散步】維持代謝好體力",
             ],
             "action_tip": "今天飯後輕鬆散步 15 分鐘幫助代謝",
             "scene_prompt": theme["default_scene"],
