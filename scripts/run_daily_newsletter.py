@@ -45,6 +45,7 @@ sys.path.insert(0, str(ROOT_DIR / "scripts"))
 from render_health_card import render_cute_health_card  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "health_skill.md"
+PDCA_OVERRIDES_PATH = ROOT_DIR / "prompts" / "pdca_overrides.json"
 HISTORY_PATH = ROOT_DIR / "data" / "history.json"
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
 ARCHIVE_DIR = ROOT_DIR / "archive"
@@ -180,6 +181,16 @@ def env_bool(name: str, default: bool = False) -> bool:
     if raw is None or raw.strip() == "":
         return default
     return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def load_pdca_overrides() -> dict[str, Any]:
+    if not PDCA_OVERRIDES_PATH.exists():
+        return {}
+    try:
+        data = json.loads(PDCA_OVERRIDES_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
 
 
 def load_history() -> dict[str, Any]:
@@ -392,6 +403,19 @@ def generate_daily_article(
     else:
         refs_context = "（今日未取得外部文獻清單，請以穩健、已被醫學界廣泛證實的基礎衛教知識撰寫，切勿編造網址。）"
 
+    overrides = load_pdca_overrides()
+    extra_rules = overrides.get("extra_writing_rules") or []
+    avoid_phrases = overrides.get("avoid_phrases") or []
+    comment_topics = overrides.get("priority_topics_from_comments") or []
+    pdca_lines: list[str] = []
+    if extra_rules:
+        pdca_lines.append("【每週 PDCA 實戰優化規則（務必參考）】\n" + "\n".join(f"- {r}" for r in extra_rules[:6]))
+    if comment_topics:
+        pdca_lines.append("【YouTube 觀眾留言許願／關注方向（若今日文獻有相關可優先切入）】\n" + "\n".join(f"- {t}" for t in comment_topics[:5]))
+    if avoid_phrases:
+        pdca_lines.append("【禁用詞彙】：" + "、".join(str(p) for p in avoid_phrases[:12]))
+    pdca_block = ("\n\n" + "\n".join(pdca_lines)) if pdca_lines else ""
+
     user_prompt = f"""今天是 {date_label}。
 今日星期主題標籤：{theme['tag']}
 今日撰寫焦點：{theme['focus']}
@@ -400,7 +424,7 @@ def generate_daily_article(
 {refs_context}
 
 以下是最近 30 天已經發過的主題，請務必避開重複的切入角度：
-{recent_topics}
+{recent_topics}{pdca_block}
 
 重要提醒（務必逐條遵守）：
 1. 全程使用道地台灣繁體中文（勿用「小貼士」「質量」「視頻」等中國或香港用語），嚴禁 Markdown 星號 `**` 或井號 `#`。
@@ -652,8 +676,10 @@ def run_generate() -> None:
         for url in entry.get("urls", [])
     }
 
-    print(f"[{today_str}] 1/3 抓取權威人類健康 RSS（ScienceDaily／Heho）與 PubMed 人類臨床研究摘要（{theme['tag']}）...")
-    rss_articles = fetch_health_rss_articles(theme.get("rss_keywords", []), exclude_urls=used_urls, max_results=2)
+    print(f"[{today_str}] 1/4 抓取權威人類健康 RSS（ScienceDaily／Heho）與 PubMed 人類臨床研究摘要（{theme['tag']}）...")
+    pdca_extra_kw = [str(k).strip() for k in (load_pdca_overrides().get("extra_rss_keywords") or []) if str(k).strip()]
+    rss_keywords = list(theme.get("rss_keywords", [])) + pdca_extra_kw
+    rss_articles = fetch_health_rss_articles(rss_keywords, exclude_urls=used_urls, max_results=2)
     pubmed_only = fetch_pubmed_articles(theme["pubmed_query"], exclude_urls=used_urls, max_results=2)
     pubmed_articles = rss_articles + pubmed_only
     print(f"共取得 {len(pubmed_articles)} 筆真實人類健康資料（RSS {len(rss_articles)} 篇 ＋ PubMed 人類研究 {len(pubmed_only)} 篇）。")

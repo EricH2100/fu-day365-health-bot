@@ -1,0 +1,72 @@
+name: fu日常 Weekly PDCA Self-Optimization (YouTube + Content Audit)
+
+on:
+  schedule:
+    # 每週日台灣時間晚上 20:00（UTC 12:00，非整點尖峰更穩定）自動執行每週 PDCA
+    - cron: "0 12 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "僅預覽分析結果，不修改安全區設定也不發送 LINE"
+        required: false
+        default: false
+        type: boolean
+      apply_changes:
+        description: "是否自動套用安全區 PDCA 微調（prompts/pdca_overrides.json）"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-pdca:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install lightweight dependencies
+        run: pip install requests
+
+      - name: Run Weekly PDCA analysis (YouTube views/comments + content audit + safe-zone tuning)
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          APPLY_CHANGES: ${{ (github.event_name == 'workflow_dispatch' && inputs.apply_changes == false) && 'false' || 'true' }}
+        run: python scripts/run_weekly_pdca.py
+
+      - name: Regression self-check before committing PDCA overrides
+        run: |
+          python -m py_compile scripts/run_daily_newsletter.py scripts/build_cloud_shorts.py scripts/run_weekly_pdca.py
+          python -c 'import json; d = json.load(open("prompts/pdca_overrides.json", encoding="utf-8")); assert isinstance(d, dict); print("PDCA_OVERRIDES_VALID_V", d.get("version"))'
+
+      - name: Commit & push weekly PDCA report and safe-zone overrides
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/ prompts/pdca_overrides.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(pdca): weekly self-optimization report $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git push
+          else
+            echo "No weekly PDCA report or override changes to commit."
+          fi

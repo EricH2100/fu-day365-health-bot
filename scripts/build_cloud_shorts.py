@@ -38,6 +38,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
 RAW_ART_PATH = ROOT_DIR / "data" / "latest_raw_art.jpg"
 OUT_MP4_PATH = ROOT_DIR / "data" / "latest_shorts.mp4"
+PDCA_OVERRIDES_PATH = ROOT_DIR / "prompts" / "pdca_overrides.json"
 
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 from render_health_card import WEEKDAY_STYLES, build_cute_fallback_svg, format_bullet_with_highlight  # noqa: E402
@@ -88,8 +89,25 @@ def generate_cloud_narration_beats(payload: dict[str, Any]) -> list[dict[str, st
 
     meta = payload.get("card_meta") or {}
     deep_dive = str(payload.get("deep_dive_text") or "").strip()
+    overrides: dict[str, Any] = {}
+    if PDCA_OVERRIDES_PATH.exists():
+        try:
+            overrides = json.loads(PDCA_OVERRIDES_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            overrides = {}
+    char_cfg = overrides.get("shorts_target_chars") or {}
+    min_chars = max(120, min(160, int(char_cfg.get("min", 135))))
+    max_chars = max(min_chars + 15, min(180, int(char_cfg.get("max", 155))))
+    hook_styles = overrides.get("preferred_hook_styles") or []
+    avoid_phrases = overrides.get("avoid_phrases") or []
+    pdca_hint = ""
+    if hook_styles:
+        pdca_hint += "\n【每週 PDCA 驗證有效開場風格】：\n" + "\n".join(f"- {h}" for h in hook_styles[:4])
+    if avoid_phrases:
+        pdca_hint += "\n【禁用詞】：" + "、".join(str(p) for p in avoid_phrases[:10])
+
     prompt = f"""你是台灣家庭健康頻道「fu日常」的可愛小朋友科普編劇。
-請根據以下今日健康報與深度解析，寫出 **4 段、總長精準約 28～33 秒** 的迷你健康科普旁白（**4 段口語稿合計嚴格控制在 135～155 字之間，每段約 32～40 字**；全程道地台灣繁體中文，語氣活潑暖甜像小孫女跟阿公阿嬤分享最新健康新聞，4 段內容要層層推進、**絕對不要在不同段重複同一句話或同一組數字**！）。
+請根據以下今日健康報與深度解析，寫出 **4 段、總長精準約 28～33 秒** 的迷你健康科普旁白（**4 段口語稿合計嚴格控制在 {min_chars}～{max_chars} 字之間，每段約 32～40 字**；全程道地台灣繁體中文，語氣活潑暖甜像小孫女跟阿公阿嬤分享最新健康新聞，4 段內容要層層推進、**絕對不要在不同段重複同一句話或同一組數字**！）。{pdca_hint}
 
 嚴格只輸出純 JSON 陣列（不要加 ```json 或任何解釋）：
 [

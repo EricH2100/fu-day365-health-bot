@@ -89,6 +89,50 @@ def fetch_remote_archive_list() -> list[dict[str, Any]]:
     )
 
 
+def fetch_remote_reports_list() -> list[dict[str, Any]]:
+    url = f"https://api.github.com/repos/{REPO}/contents/reports?ref={BRANCH}"
+    resp = requests.get(url, headers={"Accept": "application/vnd.github+json"}, timeout=20)
+    if resp.status_code == 404:
+        return []
+    resp.raise_for_status()
+    items = resp.json()
+    if not isinstance(items, list):
+        return []
+    return sorted(
+        [x for x in items if isinstance(x, dict) and str(x.get("name", "")).endswith(".md")],
+        key=lambda x: x["name"],
+    )
+
+
+def sync_weekly_pdca_reports() -> int:
+    """將雲端 reports/weekly_pdca_YYYY-MM-DD.md 同步至 Obsidian《PDCA週報》資料夾。"""
+    try:
+        remote_reports = fetch_remote_reports_list()
+    except Exception as exc:
+        print(f"⚠️ 檢查雲端 PDCA 週報失敗：{exc}", file=sys.stderr)
+        return 0
+    if not remote_reports:
+        return 0
+    pdca_dir = OBSIDIAN_BASE / "PDCA週報"
+    pdca_dir.mkdir(parents=True, exist_ok=True)
+    synced_cnt = 0
+    for item in remote_reports:
+        fname = str(item.get("name") or "")
+        date_m = re.search(r"(\d{4}-\d{2}-\d{2})", fname)
+        out_name = f"PDCA週報_{date_m.group(1)}.md" if date_m else fname
+        out_path = pdca_dir / out_name
+        if out_path.exists():
+            continue
+        try:
+            md_bytes = download_repo_bytes(f"reports/{fname}", timeout=25)
+            out_path.write_bytes(md_bytes)
+            synced_cnt += 1
+            print(f"✅ 已同步 PDCA 週報：{out_path}")
+        except Exception as exc:
+            print(f"⚠️ 同步 PDCA 週報 {fname} 失敗：{exc}", file=sys.stderr)
+    return synced_cnt
+
+
 def update_obsidian_index(title_clean: str, category: str, date_str: str) -> None:
     try:
         index_path = OBSIDIAN_BASE / "INDEX.md"
@@ -281,9 +325,10 @@ def sync_once() -> int:
             print(f"   - 桌面歸檔：{desk_path}")
 
     save_synced_dates(synced)
-    if new_count == 0:
+    pdca_count = sync_weekly_pdca_reports()
+    if new_count == 0 and pdca_count == 0:
         print("本機 Obsidian 與桌面已是最新狀態，無新增期數。")
-    return new_count
+    return new_count + pdca_count
 
 
 if __name__ == "__main__":

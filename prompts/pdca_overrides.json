@@ -1,0 +1,22 @@
+{
+  "updated_at": "2026-12-17",
+  "version": 1,
+  "extra_writing_rules": [
+    "每篇優先挑 1 篇帶具體數字或反常識亮點的人類研究深挖，標題直接點出長輩在意的重點"
+  ],
+  "avoid_phrases": [
+    "小貼士",
+    "質量",
+    "視頻",
+    "總而言之"
+  ],
+  "priority_topics_from_comments": [],
+  "preferred_hook_styles": [
+    "開場直接用『你知道嗎？』拋出一個反常識發現或具體數字，3 秒內抓住長輩注意力"
+  ],
+  "shorts_target_chars": {
+    "min": 135,
+    "max": 155
+  },
+  "extra_rss_keywords": []
+}
