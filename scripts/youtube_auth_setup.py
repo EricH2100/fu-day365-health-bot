@@ -65,7 +65,8 @@ def main() -> None:
             "response_type": "code",
             "scope": SCOPE,
             "access_type": "offline",
-            "prompt": "consent",
+            "prompt": "select_account consent",
+            "login_hint": os.getenv("YT_LOGIN_HINT", "kdsl2009@gmail.com"),
         }
     )
     auth_url = f"https://accounts.google.com/o/oauth2/v2/auth?{auth_params}"
@@ -115,9 +116,25 @@ def main() -> None:
         timeout=20,
     )
     resp.raise_for_status()
-    refresh_token = resp.json().get("refresh_token", "")
+    token_json = resp.json()
+    refresh_token = token_json.get("refresh_token", "")
+    access_token = token_json.get("access_token", "")
     if not refresh_token:
         raise SystemExit("❌ 未取得 refresh_token（請確認授權頁已點選允許，或到 Google 帳號移除舊授權後重試）。")
+
+    # 驗證授權頻道身分，防止再次選錯帳號
+    if access_token:
+        ch = requests.get(
+            "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if ch.ok:
+            items = ch.json().get("items") or []
+            if items:
+                cid = items[0].get("id", "")
+                ctitle = (items[0].get("snippet") or {}).get("title", "")
+                print(f"🔎 授權頻道確認：{ctitle}（ID：{cid}）", flush=True)
 
     upsert_env("YT_REFRESH_TOKEN", refresh_token)
     print("✅ 已取得永久 YT_REFRESH_TOKEN 並自動寫入本機 .env！")
