@@ -71,7 +71,7 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
 
-    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 1200}, timeout=60)
+    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 1500}, timeout=60)
     resp.raise_for_status()
     result = resp.json().get("result", {})
     if isinstance(result, dict):
@@ -233,7 +233,7 @@ def fetch_health_rss_articles(
                 if not url or url in exclude_urls:
                     continue
                 title = strip_html_tags(item.findtext("title") or "")
-                desc = strip_html_tags(item.findtext("description") or "")[:280]
+                desc = strip_html_tags(item.findtext("description") or "")[:1000]
                 pubdate = (item.findtext("pubDate") or "").strip()[:22]
                 if not title:
                     continue
@@ -320,7 +320,7 @@ def fetch_pubmed_articles(query: str, exclude_urls: set[str], max_results: int =
                 x for x in [(year_el.text or "").strip() if year_el is not None else "", (month_el.text or "").strip() if month_el is not None else ""] if x
             )
             ab_els = art.findall(".//Abstract/AbstractText")
-            abstract = " ".join("".join(e.itertext()).strip() for e in ab_els)[:340]
+            abstract = " ".join("".join(e.itertext()).strip() for e in ab_els)[:1000]
             if not abstract:
                 continue
             articles.append(
@@ -396,19 +396,29 @@ def generate_daily_article(
 今日星期主題標籤：{theme['tag']}
 今日撰寫焦點：{theme['focus']}
 
-以下是系統今天從『權威人類健康 RSS（ScienceDaily／台灣 Heho 健康）』與『PubMed 人類臨床研究（含完整摘要）』即時抓回來的真實資料，請挑出最貼合今日主題與長輩日常的重點，白話轉譯並融入「fu日常」早安報中：
+以下是系統今天從『權威人類健康 RSS（ScienceDaily／台灣 Heho 健康）』與『PubMed 人類臨床研究（含完整摘要）』即時抓回來的真實資料，請**從中挑選 1 篇最貼近台灣長輩與家庭日常、最有記憶點的研究**，深入轉譯成高資訊量的「fu日常」早安報（切勿把 4 篇混寫成空泛口號）：
 {refs_context}
 
 以下是最近 30 天已經發過的主題，請務必避開重複的切入角度：
 {recent_topics}
 
-重要提醒：
-1. 全程使用台灣繁體中文，長輩友善排版，短句換行、段落留白清楚。
-2. 嚴禁使用 Markdown 星號 `**` 或井號 `#`。
-3. 頻道名稱為「fu日常」，請勿提及舊名稱（如 fo.lab 或 只做一件事）。
-4. 開頭一定要放 `⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。`
-5. 不要重複寫出 `【星期主題】標題`（因為 3:4 圖卡上已經有大標題了），正文緊接在 `今天是 {date_label}` 的下一行即可。
-6. 正文為連貫一段約 70～100 字的溫暖導讀，結構嚴格只留：免責聲明 → 空行 → 早安與日期＋連貫一段導讀 → 空行 → `💛 fu日常 · 陪家人一起輕鬆保養每一天`；切勿自行編造網址。
+重要提醒（務必逐條遵守）：
+1. 全程使用道地台灣繁體中文（勿用「小貼士」「質量」「視頻」等中國或香港用語），嚴禁 Markdown 星號 `**` 或井號 `#`。
+2. 頻道名稱為「fu日常」，請勿提及舊名稱（如 fo.lab 或 只做一件事）。
+3. 對象是一般非素食台灣家庭與長輩，不要預設吃素或五辛禁忌。
+4. 開頭第一行固定為：`⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。`
+5. 不要寫 `【星期主題】標題`，嚴格採用「版型 B」結構，總正文約 **180～220 字**：
+   - 免責聲明
+   - 空行
+   - `早安！這裡是 fu日常 ☀️`
+   - `今天是 {date_label}`
+   - 空行
+   - `🔍 新發現：`（60～80 字，明確點出該篇研究的具體發現、數據、成分或反常識亮點）
+   - `💡 為什麼：`（45～65 字，用生活化比喻白話講清楚身體原理或原因）
+   - `✅ 這樣做：`（55～75 字，給出 1～2 個具體可量化的做法或提醒，寫明時間、份量、頻率或留意族群）
+   - 空行
+   - `💛 fu日常 · 陪家人一起輕鬆保養每一天`
+6. 嚴禁寫出「健康很重要、要多運動、多休息、均衡飲食」等無資訊量的套話；切勿自行編造網址。
 """
 
     raw_text = call_free_text_llm(client, system_instruction, user_prompt)
@@ -426,23 +436,74 @@ def generate_daily_article(
     return final_article, title
 
 
+def generate_obsidian_deep_dive(
+    client: genai.Client | None,
+    article_text: str,
+    theme: dict[str, str],
+    pubmed_articles: list[dict[str, str]],
+) -> str:
+    """為 Obsidian 與 30 秒短影音產出 300～420 字完整深讀版（含研究背景、關鍵數據、白話機制與安全就醫提醒）。"""
+    refs_context = "\n".join(
+        f"- 來源：{a['journal']}（{a.get('pubdate', '')}）｜標題：{a['title']}\n  摘要：{a.get('abstract', '')}"
+        for a in pubmed_articles
+    ) or "（無額外外部摘要）"
+
+    prompt = f"""你是台灣家庭健康頻道「fu日常」的主編。我們剛完成今天的 LINE 精簡版早安報，現在請為收藏在 Obsidian 的完整筆記，撰寫一段 **320～420 字** 的深度白話解析（道地台灣繁體中文，適合一般非素食家庭長輩與家屬收藏閱讀）。
+
+請嚴格依照以下 3 個小節輸出（可使用 ### 小標，內容務必緊扣 LINE 早安報選中的那篇核心研究，補充更多真實數據、對象與安全提醒，絕不編造不存在的數字）：
+
+### 📖 研究背景與關鍵數據
+（100～140 字：交代這項研究的來源機構/期刊、觀察對象、具體數據或對照結果）
+
+### 🔬 身體機制白話解說
+（100～130 字：用長輩一聽就懂的生活比喻，把為什麼會這樣講清楚）
+
+### 🛡️ 實用指南與安全提醒
+（110～150 字：給出具體可執行的日常調整、常見誤區，以及有慢性病或服藥長輩的就醫/諮詢提醒）
+
+今日主題：{theme['tag']}
+今日 LINE 早安報（請以此篇選中的核心觀點延伸深挖）：
+{article_text}
+
+原始文獻摘要參考：
+{refs_context[:3500]}
+"""
+    try:
+        raw = call_free_text_llm(client, "", prompt)
+        return raw.strip()
+    except Exception as exc:
+        print(f"⚠️ Obsidian 深讀版生成略過：{exc}", file=sys.stderr)
+        return ""
+
+
+def _parse_json_object(raw: str) -> dict[str, Any]:
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.MULTILINE).strip()
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        m = re.search(r"\{[\s\S]*\}", cleaned)
+        if m:
+            return json.loads(m.group(0))
+        raise
+
+
 def extract_card_metadata(
     client: genai.Client | None,
     article_text: str,
     theme: dict[str, str],
     fallback_title: str,
 ) -> dict[str, Any]:
-    """使用 Gemini Free Tier 提煉可愛圖卡的大字標題、3 條帶【高亮詞】重點、今日小行動與可愛繪本插畫英文場景。"""
-    prompt = f"""請根據以下「fu日常」健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（純 JSON，不要加 ```json）：
+    """提煉可愛圖卡的大字標題、3 條緊扣今日研究的邏輯重點（發現→原因→做法）、今日小行動與繪本英文場景。"""
+    prompt = f"""請根據以下「fu日常」今日健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（只輸出純 JSON 物件，不要加任何說明或 ```json）：
 {{
-  "title": "10～14 字以內親切吸睛的主標題（自然台灣繁體中文，勿用「小貼士」或直接照抄星期主題）",
+  "title": "10～14 字以內吸睛有記憶點的主標題（道地台灣繁體中文，直接點出今日核心發現，勿用「小貼士」或直接照抄星期主題）",
   "bullets": [
-    "第 1 條重點（10～15 字，請把最關鍵的 1 個詞或數字用【】框起來方便高亮，例如：飯後原地【超慢跑 15 分鐘】穩血糖）",
-    "第 2 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）",
-    "第 3 條重點（10～15 字，同樣用【】框出 1 個關鍵詞）"
+    "第 1 條【關鍵發現／數字】（10～16 字，用【】框出 1 個最核心的詞或數字，例如：葡萄糖胺研究【風險增 25%】需留意）",
+    "第 2 條【背後原因／原理】（10～16 字，用【】框出 1 個關鍵詞，說明為什麼）",
+    "第 3 條【具體日常做法】（10～16 字，用【】框出 1 個可量化詞，說明怎麼做）"
   ],
-  "action_tip": "12～18 字以內的親切日常小行動（不要加【】括號，適合一般非素食台灣家庭長輩，例如：今晚看電視時，輕鬆原地超慢跑 10 分鐘）",
-  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props (warm teacup, fresh colorful food, running path, cozy blanket, etc.). Strictly NO text."
+  "action_tip": "12～18 字以內的具體日常小行動（不要加【】括號，適合一般非素食台灣家庭長輩，切勿重複空泛口號）",
+  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's specific health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props. Strictly NO text."
 }}
 
 今日健康日報：
@@ -450,19 +511,23 @@ def extract_card_metadata(
 """
     try:
         raw = call_free_text_llm(client, "", prompt)
-        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()
-        data = json.loads(raw)
+        data = _parse_json_object(raw)
         bullets = [str(b).strip() for b in data.get("bullets", []) if str(b).strip()][:3]
         raw_tip = re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip()
-        raw_title = str(data.get("title") or fallback_title).replace("小貼士", "小撇步").strip()[:18]
+        raw_title = (
+            str(data.get("title") or fallback_title)
+            .replace("小貼士", "小撇步")
+            .replace("質量", "品質")
+            .strip()[:18]
+        )
         return {
             "title": raw_title,
             "bullets": bullets or [
-                "規律【超慢跑 15 分鐘】喚醒細胞活力",
+                "掌握【今日新知】守護細胞活力",
                 "多吃【原型食物】均衡營養少負擔",
-                "補足【優質蛋白】與多樣蔬果護體力",
+                "規律【溫和活動】維持代謝與體力",
             ],
-            "action_tip": (raw_tip or "今天飯後輕鬆散步或超慢跑 10 分鐘")[:22],
+            "action_tip": (raw_tip or "今天飯後輕鬆散步 15 分鐘幫助代謝")[:22],
             "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
         }
     except Exception as exc:
@@ -470,11 +535,11 @@ def extract_card_metadata(
         return {
             "title": fallback_title[:18],
             "bullets": [
-                "規律【超慢跑 15 分鐘】喚醒細胞活力",
+                "掌握【今日新知】守護細胞活力",
                 "多吃【原型食物】均衡營養少負擔",
-                "補足【優質蛋白】與多樣蔬果護體力",
+                "規律【溫和活動】維持代謝與體力",
             ],
-            "action_tip": "今天飯後輕鬆散步或超慢跑 10 分鐘",
+            "action_tip": "今天飯後輕鬆散步 15 分鐘幫助代謝",
             "scene_prompt": theme["default_scene"],
         }
 
@@ -596,15 +661,19 @@ def run_generate() -> None:
     client = genai.Client(api_key=api_key) if api_key else None
     recent_topics = get_recent_topics_text(history, limit=30)
 
-    print(f"[{today_str}] 2/3 使用免費雲端文字模型生成今日 fu日常健康報 ...")
+    print(f"[{today_str}] 2/4 使用免費雲端文字模型生成今日 fu日常早安報（版型 B）...")
     article_text, title = generate_daily_article(client, now_tw, theme, recent_topics, pubmed_articles)
     print(f"文章生成完成，標題：{title}（共 {len(article_text)} 字）")
+
+    print(f"[{today_str}] 3/4 生成 Obsidian 專享 300～400 字完整深讀版 ...")
+    deep_dive_text = generate_obsidian_deep_dive(client, article_text, theme, pubmed_articles)
+    print(f"深讀版生成完成（共 {len(deep_dive_text)} 字）")
 
     card_rel_path = ""
     card_meta: dict[str, Any] = {}
     if env_bool("ENABLE_IMAGE", default=True):
         try:
-            print(f"[{today_str}] 3/3 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
+            print(f"[{today_str}] 4/4 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
             card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
             title = card_meta["title"]
             card_file = CARDS_DIR / f"{today_str}.png"
@@ -633,6 +702,7 @@ def run_generate() -> None:
         "tag": theme["tag"],
         "title": title,
         "article_text": article_text,
+        "deep_dive_text": deep_dive_text,
         "card_rel_path": card_rel_path,
         "card_meta": card_meta,
         "pubmed_articles": pubmed_articles,

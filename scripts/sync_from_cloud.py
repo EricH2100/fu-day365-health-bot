@@ -133,8 +133,14 @@ def write_obsidian_note(data: dict[str, Any], title_clean: str, img_bytes: bytes
     bullets = card_meta.get("bullets") or []
     action_tip = card_meta.get("action_tip") or ""
     pubmed = data.get("pubmed_articles") or []
+    deep_dive = str(data.get("deep_dive_text") or "").strip()
     yt_url = str(data.get("youtube_shorts_url") or "").strip()
     yt_line = f"\n- **🎬 YouTube Shorts**：{yt_url}（{data.get('youtube_privacy', 'private')}）\n" if yt_url else ""
+    deep_dive_block = (
+        f"\n## 四、完整深度解析（Obsidian 專享詳版）\n\n{deep_dive}\n\n## 五、當日參考資料來源（ScienceDaily / Heho 健康 / PubMed 人類研究）"
+        if deep_dive
+        else "\n## 四、當日參考資料來源（ScienceDaily / Heho 健康 / PubMed 人類研究）"
+    )
 
     note_dir = OBSIDIAN_BASE / title_clean
     note_dir.mkdir(parents=True, exist_ok=True)
@@ -188,8 +194,7 @@ same :: [[粒線體補充]] [[超慢跑]]
 {bullets_md}
 
 - **💛 今日小行動**：{action_tip or '詳見圖卡'}{yt_line}
-
-## 四、當日參考資料來源（ScienceDaily / Heho 健康 / PubMed 人類研究）
+{deep_dive_block}
 
 {refs_md}
 """
@@ -225,6 +230,9 @@ def write_desktop_archive(data: dict[str, Any], title_clean: str, img_bytes: byt
             "```",
             "",
         ]
+        deep_dive = str(data.get("deep_dive_text") or "").strip()
+        if deep_dive:
+            meta_md.extend(["## 完整深度解析", deep_dive, ""])
         (dest_dir / "文案與重點紀錄.md").write_text("\n".join(meta_md), encoding="utf-8")
         return dest_dir
     except Exception as exc:

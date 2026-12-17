@@ -79,7 +79,7 @@ def build_default_beats(payload: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def generate_cloud_narration_beats(payload: dict[str, Any]) -> list[dict[str, str]]:
-    """使用 Cloudflare 免費 70B 大模型生成 4 段親切可愛的台灣繁中童音旁白。"""
+    """使用 Cloudflare 免費 70B 大模型生成 4 段約 28～34 秒（總計約 165～195 字）的真乾貨台灣繁中童音迷你科普旁白。"""
     defaults = build_default_beats(payload)
     acc = os.getenv("CF_ACCOUNT_ID", "").strip()
     tok = os.getenv("CF_API_TOKEN", "").strip()
@@ -87,31 +87,37 @@ def generate_cloud_narration_beats(payload: dict[str, Any]) -> list[dict[str, st
         return defaults
 
     meta = payload.get("card_meta") or {}
-    prompt = f"""你是台灣家庭健康頻道「fu日常」的可愛小朋友旁白編劇。
-請根據以下今日健康報重點，寫出 4 段適合長輩聽的 25～30 秒短影音旁白（全程自然台灣繁體中文，語氣活潑暖甜像小孫女跟阿公阿嬤早安打招呼，每段口語稿約 22～32 字）。
-嚴格回傳純 JSON 陣列（不要加 ```json 或任何解釋）：
+    deep_dive = str(payload.get("deep_dive_text") or "").strip()
+    prompt = f"""你是台灣家庭健康頻道「fu日常」的可愛小朋友科普編劇。
+請根據以下今日健康報與深度解析，寫出 **4 段、總長精準約 28～33 秒** 的迷你健康科普旁白（**4 段口語稿合計嚴格控制在 135～155 字之間，每段約 32～40 字**；全程道地台灣繁體中文，語氣活潑暖甜像小孫女跟阿公阿嬤分享最新健康新聞，4 段內容要層層推進、**絕對不要在不同段重複同一句話或同一組數字**！）。
+
+嚴格只輸出純 JSON 陣列（不要加 ```json 或任何解釋）：
 [
-  {{"subtitle": "16字內畫面大字幕", "speech": "開場早安與主題朗讀稿（開頭用：早安，這裡是福日常！）"}},
-  {{"subtitle": "重點①16字內大字幕", "speech": "第1點口語朗讀稿"}},
-  {{"subtitle": "重點②16字內大字幕", "speech": "第2點口語朗讀稿"}},
-  {{"subtitle": "收尾小行動16字內大字幕", "speech": "第3點與今日小行動親切收尾"}}
+  {{"subtitle": "14字內吸睛鉤子大字幕", "speech": "第1段（32～38字）：用『早安，這裡是福日常！你知道嗎？』開場，直接拋出今天最新研究的反常識亮點或關鍵數字"}},
+  {{"subtitle": "重點①14字內發現大字幕", "speech": "第2段（32～40字）：承接上一段（不重複上段數字），補充這項研究觀察到的對象、現象或生活關聯"}},
+  {{"subtitle": "重點②14字內原理大字幕", "speech": "第3段（34～40字）：用一個簡單生活比喻講清楚身體為什麼會這樣運作，讓長輩一聽就懂"}},
+  {{"subtitle": "小行動14字內收尾大字幕", "speech": "第4段（34～40字）：給出具體做法或安全提醒，最後親切祝阿公阿嬤元氣滿滿、記得分享給家人喔！"}}
 ]
 
 今日資訊：
 星期：{payload.get('weekday', '')}
 主題：{payload.get('tag', '')}
 主標：{payload.get('title', '')}
-三條重點：{json.dumps(meta.get('bullets', []), ensure_ascii=False)}
+圖卡三條重點：{json.dumps(meta.get('bullets', []), ensure_ascii=False)}
 今日小行動：{meta.get('action_tip', '')}
-導讀原文：{payload.get('article_text', '')[:400]}
+LINE 版型 B 早安報：
+{payload.get('article_text', '')[:900]}
+
+完整深度解析（可挑選具體數據與比喻融入旁白）：
+{deep_dive[:1200]}
 """
     try:
         url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{CF_TEXT_MODEL}"
         r = requests.post(
             url,
             headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
-            json={"messages": [{"role": "user", "content": prompt}], "max_tokens": 900},
-            timeout=45,
+            json={"messages": [{"role": "user", "content": prompt}], "max_tokens": 1200},
+            timeout=50,
         )
         r.raise_for_status()
         res = r.json().get("result", {})
@@ -123,16 +129,21 @@ def generate_cloud_narration_beats(payload: dict[str, Any]) -> list[dict[str, st
             elif res.get("response"):
                 raw = str(res["response"])
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.MULTILINE).strip()
-        parsed = json.loads(raw)
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            m = re.search(r"\[[\s\S]*\]", raw)
+            parsed = json.loads(m.group(0)) if m else None
         if isinstance(parsed, list) and len(parsed) == 4:
             cleaned = []
             for idx, item in enumerate(parsed):
-                sub = str(item.get("subtitle") or defaults[idx]["subtitle"]).strip()[:22]
-                sp = str(item.get("speech") or defaults[idx]["speech"]).strip()
-                if len(sp) >= 10:
+                sub = str(item.get("subtitle") or defaults[idx]["subtitle"]).replace("小貼士", "小撇步").strip()[:20]
+                sp = str(item.get("speech") or defaults[idx]["speech"]).replace("小貼士", "小撇步").replace("質量", "品質").strip()
+                if len(sp) >= 16:
                     cleaned.append({"subtitle": sub, "speech": sp})
             if len(cleaned) == 4:
-                print("✅ 已透過 Cloudflare 免費 70B 大模型產生 4 段台灣童音旁白！", flush=True)
+                total_chars = sum(len(x["speech"]) for x in cleaned)
+                print(f"✅ 已透過 Cloudflare 免費 70B 大模型產生 4 段 30 秒級台灣童音科普旁白（共 {total_chars} 字）！", flush=True)
                 return cleaned
     except Exception as exc:
         print(f"⚠️ 雲端旁白潤飾回退預設稿：{exc}", file=sys.stderr)
