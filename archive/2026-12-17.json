@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-17",
+  "weekday": "週四",
+  "category": "大腦與神經",
+  "skipped": false,
+  "tag": "週四｜大腦與神經",
+  "title": "腦部健康輕鬆保養",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 \n今天是 2026年12月17日\n腦部健康對於我們的日常生活非常重要，尤其是腦部粒線體的能量代謝、記憶力與專注力的保養。適當的飲食，如攝取優質的好油脂和 Omega-3，能夠幫助我們保持大腦的健康和活力。同時，規律的運動和充足的休息也對於維持大腦功能非常重要。讓我們從今天開始，注重腦部健康，輕鬆保養每一天。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "card_rel_path": "cards/2026-12-17.png",
+  "card_meta": {
+    "title": "腦部健康輕鬆保養",
+    "bullets": [
+      "攝取【好油脂】維持大腦能量",
+      "規律【運動】提升記憶力",
+      "充足【休息】保養專注力"
+    ],
+    "action_tip": "晚餐後一起散步15分鐘",
+    "scene_prompt": "A chubby golden mitochondrion character happily jogging on a sunny path with a warm teacup and colorful food props."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Popular joint pain supplement glucosamine linked to faster Alzheimer’s progression",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Fri, 04 Dec 2026 13:28",
+      "abstract": "Researchers have uncovered a troubling link between glucosamine, a popular joint health supplement, and a 25% higher likelihood of progressing from mild cognitive impairment to dementia. The findings point to a hidden metabolic dysfunction that may contribute to Alzheimer’s progr",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261203012316.htm"
+    },
+    {
+      "title": "Nearly 3 in 4 deceased NFL players had a degenerative brain disease, study estimates",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Sun, 13 Dec 2026 22:34",
+      "abstract": "Researchers estimate that nearly three-quarters of former NFL players who died between 2008 and 2023 had CTE, a degenerative brain disease associated with repeated head impacts. The striking findings reveal the potential extent of football’s long-term neurological toll and highli",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261213035430.htm"
+    },
+    {
+      "pmid": "43167614",
+      "title": "The associations between multimorbidity, healthy lifestyles and health status among older adults: a network analysis",
+      "journal": "PubMed・BMC geriatrics",
+      "pubdate": "2026 Sep",
+      "abstract": "With the prevalence of multimorbidity among older adults has shown a marked upward trend, there is an urgent need to explore the patterns and intervention strategies of multimorbidity. Based on network analysis, this study investigates the associations among lifestyle, health status, and chronic diseases in the older adults, reveals the u",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43167614/"
+    },
+    {
+      "pmid": "43165328",
+      "title": "Cognitive and neural correlates of aging",
+      "journal": "PubMed・Behavioral neuroscience",
+      "pubdate": "2026 Dec",
+      "abstract": "The field of cognitive aging has grown tremendously over the past decades, in keeping with the aging of the population. Much of the interest in human aging has arisen from the fact that age-based cognitive disorders, caused by Alzheimer's disease and other conditions, are becoming more prevalent and better identified, but there is also ke",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43165328/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261203012316.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261213035430.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43167614/",
+    "https://pubmed.ncbi.nlm.nih.gov/43165328/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/rDVxyH44M7w",
+  "youtube_privacy": "private"
+}
