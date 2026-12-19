@@ -33,7 +33,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 # 7 天專屬「溫暖療癒馬卡龍」理財色盤
 FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
-    0: {  # 週一｜ETF與指數投資
+    0: {  # 週一｜定期定額學ETF
         "bg_top": "#FFFBF0",
         "bg_bottom": "#F1F8F3",
         "accent": "#3E8768",
@@ -44,7 +44,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "📈",
         "weekday_zh": "週一",
     },
-    1: {  # 週二｜資產配置與風控
+    1: {  # 週二｜錢怎麼分開放才穩
         "bg_top": "#F5F8FF",
         "bg_bottom": "#EDF2FA",
         "accent": "#4E70A8",
@@ -55,7 +55,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "⚖️",
         "weekday_zh": "週二",
     },
-    2: {  # 週三｜退休金與現金流
+    2: {  # 週三｜退休金怎麼領最穩
         "bg_top": "#FFF9EE",
         "bg_bottom": "#FFF0E2",
         "accent": "#D47542",
@@ -66,7 +66,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "🏡",
         "weekday_zh": "週三",
     },
-    3: {  # 週四｜行為財務與心態
+    3: {  # 週四｜理財心態不衝動
         "bg_top": "#FAF6FF",
         "bg_bottom": "#F2EEF9",
         "accent": "#7F64A6",
@@ -77,7 +77,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "🧠",
         "weekday_zh": "週四",
     },
-    4: {  # 週五｜省錢稅務與防詐
+    4: {  # 週五｜省錢節稅與防詐
         "bg_top": "#FFF7F7",
         "bg_bottom": "#F7F5EE",
         "accent": "#C2606C",
@@ -88,7 +88,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "🛡️",
         "weekday_zh": "週五",
     },
-    5: {  # 週六｜總經白話解讀
+    5: {  # 週六｜物價利率看荷包
         "bg_top": "#F4FAFA",
         "bg_bottom": "#EEF5F4",
         "accent": "#3E8285",
@@ -99,7 +99,7 @@ FINANCE_WEEKDAY_STYLES: dict[int, dict[str, str]] = {
         "emoji": "🌏",
         "weekday_zh": "週六",
     },
-    6: {  # 週日｜經典理財智慧
+    6: {  # 週日｜變有錢的小習慣
         "bg_top": "#FFFBF1",
         "bg_bottom": "#F9F1E2",
         "accent": "#B58034",
