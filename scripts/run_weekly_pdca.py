@@ -168,7 +168,7 @@ def collect_youtube_metrics_and_comments(access_token: str, archive_vids: list[s
     vid_ids: list[str] = []
     seen: set[str] = set()
 
-    # 1. 拉取「每日健康報」播放清單所有影片 ID
+    # 1. 拉取「fuDay健康報」播放清單所有影片 ID
     try:
         pr = requests.get(
             "https://www.googleapis.com/youtube/v3/playlistItems",

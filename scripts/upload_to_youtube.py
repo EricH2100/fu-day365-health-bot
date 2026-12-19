@@ -6,7 +6,7 @@
   - YT_CLIENT_SECRET
   - YT_REFRESH_TOKEN
   - YT_PRIVACY_STATUS（可選，預設 private 私人草稿；通過審核後可改 public）
-  - YT_PLAYLIST_TITLE（可選，預設「每日健康報」，自動搜尋或建立播放清單並加入）
+  - YT_PLAYLIST_TITLE（可選，預設「fuDay健康報」，自動搜尋或建立播放清單並加入）
   - YT_PLAYLIST_ID（可選，若指定則直接使用該播放清單 ID）
 
 若尚未設定 YT_REFRESH_TOKEN，腳本會優雅略過（exit 0），絕不影響原本的 LINE 推播流程。
@@ -39,7 +39,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_payload.json"
 ARCHIVE_DIR = ROOT_DIR / "archive"
 DEFAULT_MP4_PATH = ROOT_DIR / "data" / "latest_shorts.mp4"
-DEFAULT_PLAYLIST_TITLE = "每日健康報"
+DEFAULT_PLAYLIST_TITLE = "fuDay健康報"
 
 
 def refresh_youtube_access_token(client_id: str, client_secret: str, refresh_token: str) -> str:
