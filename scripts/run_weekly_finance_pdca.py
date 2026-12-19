@@ -40,7 +40,8 @@ ARCHIVE_DIR = ROOT_DIR / "finance_archive"
 REPORTS_DIR = ROOT_DIR / "finance_reports"
 OVERRIDES_PATH = ROOT_DIR / "prompts" / "finance_pdca_overrides.json"
 REPO = "EricH2100/fu-day365-health-bot"
-PLAYLIST_TITLE = os.getenv("YT_PLAYLIST_TITLE", "每日理財報").strip() or "每日理財報"
+PLAYLIST_TITLE = os.getenv("YT_PLAYLIST_TITLE", "fuDay理財報").strip() or "fuDay理財報"
+DEFAULT_FINANCE_PLAYLIST_ID = "PLCjFljJU6zcc"
 CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 # 安全區紅線：嚴禁自動規則碰觸財經合規與核心系統設定
@@ -115,7 +116,7 @@ def refresh_yt_token() -> str:
 
 
 def find_playlist_id_by_title(yt_token: str, target_title: str) -> str:
-    explicit = os.getenv("YT_FINANCE_PLAYLIST_ID", "").strip()
+    explicit = os.getenv("YT_FINANCE_PLAYLIST_ID", DEFAULT_FINANCE_PLAYLIST_ID).strip()
     if explicit:
         return explicit
     if not yt_token:

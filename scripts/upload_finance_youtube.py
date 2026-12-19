@@ -31,7 +31,8 @@ from upload_to_youtube import (  # noqa: E402
 PAYLOAD_PATH = ROOT_DIR / "data" / "latest_finance_payload.json"
 ARCHIVE_DIR = ROOT_DIR / "finance_archive"
 DEFAULT_MP4_PATH = ROOT_DIR / "data" / "latest_finance_shorts.mp4"
-DEFAULT_PLAYLIST_TITLE = "每日理財報"
+DEFAULT_PLAYLIST_TITLE = "fuDay理財報"
+DEFAULT_PLAYLIST_ID = "PLCjFljJU6zcc"
 
 
 def find_or_create_finance_playlist(access_token: str, playlist_title: str) -> tuple[str, str]:
@@ -160,7 +161,7 @@ def main() -> None:
     shorts_url = f"https://www.youtube.com/shorts/{video_id}" if video_id else ""
     print(f"✅ YouTube 上傳成功：{shorts_url}", flush=True)
 
-    playlist_id = os.getenv("YT_FINANCE_PLAYLIST_ID", "").strip()
+    playlist_id = os.getenv("YT_FINANCE_PLAYLIST_ID", DEFAULT_PLAYLIST_ID).strip()
     playlist_title = os.getenv("YT_PLAYLIST_TITLE", DEFAULT_PLAYLIST_TITLE).strip() or DEFAULT_PLAYLIST_TITLE
     resolved_pid = ""
     resolved_ptitle = playlist_title

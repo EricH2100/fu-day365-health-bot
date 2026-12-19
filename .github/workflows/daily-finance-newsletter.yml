@@ -74,7 +74,8 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY_STATUS: ${{ secrets.YT_PRIVACY_STATUS || 'private' }}
-          YT_PLAYLIST_TITLE: "每日理財報"
+          YT_PLAYLIST_TITLE: "fuDay理財報"
+          YT_FINANCE_PLAYLIST_ID: "PLCjFljJU6zcc"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: |
