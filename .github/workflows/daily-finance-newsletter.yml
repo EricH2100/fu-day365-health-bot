@@ -1,0 +1,115 @@
+name: fu日常 Daily Finance Newsletter (LINE + 每日理財報 Shorts - 0 Cost Cloud)
+
+on:
+  schedule:
+    # 主鬧鐘由 Cloudflare Workers 每天台灣時間 05:58 (UTC 21:58) 精準觸發 workflow_dispatch
+    # 這裡保留錯峰兜底鬧鐘（台灣 06:12 = UTC 22:12，錯開健康報 06:07），若已發過會自動去重跳過
+    - cron: "12 22 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "僅預覽生成結果，不實際發送到 LINE 或上傳 YouTube（測試用）"
+        required: false
+        default: false
+        type: boolean
+      force_run:
+        description: "若今日已發送過，是否強制重新生成並發送"
+        required: false
+        default: false
+        type: boolean
+      enable_image:
+        description: "是否同時生成並發送 3:4 可愛風理財大字圖卡"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  publish-daily-finance:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install lightweight emoji font (Traditional Chinese loads via Google Fonts)
+        run: |
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies & Chromium for cloud HTML card rendering
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Generate today's fu日常 每日理財報 & 0-cost cloud cute card
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}
+          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+        run: python scripts/run_daily_finance.py --mode generate
+
+      - name: Build 9:16 Shorts & upload to YouTube fu日常 / 每日理財報 (if configured)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        continue-on-error: true
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ secrets.YT_PRIVACY_STATUS || 'private' }}
+          YT_PLAYLIST_TITLE: "每日理財報"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          if [ -n "$YT_REFRESH_TOKEN" ]; then
+            python scripts/build_finance_shorts.py
+            python scripts/upload_finance_youtube.py
+            python scripts/stage_finance_dropoff.py
+          else
+            echo "YT_REFRESH_TOKEN not set; skipping Finance Shorts build & YouTube upload."
+          fi
+
+      - name: Commit & push generated finance card, archive and history
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/finance_history.json finance_cards/ finance_archive/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(finance): publish fu日常 每日理財報 $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              echo "Push retry $i..."
+              sleep 4
+            done
+          else
+            echo "No new finance card, archive or history changes to commit."
+          fi
+
+      - name: Send 每日理財報 newsletter & cute card to LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_FINANCE_TARGET_ID: ${{ secrets.LINE_FINANCE_TARGET_ID }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          IMAGE_BASE_URL: ${{ secrets.IMAGE_BASE_URL }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+        run: python scripts/run_daily_finance.py --mode send

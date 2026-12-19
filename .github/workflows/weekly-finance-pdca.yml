@@ -1,0 +1,77 @@
+name: fu日常 每日理財報 Weekly PDCA Self-Optimization (YouTube + Content Audit)
+
+on:
+  schedule:
+    # 每週日台灣時間晚上 20:15（UTC 12:15，錯開健康報 20:00 避免 push 衝突）自動執行每週 PDCA
+    - cron: "15 12 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "僅預覽分析結果，不修改安全區設定也不發送 LINE"
+        required: false
+        default: false
+        type: boolean
+      apply_changes:
+        description: "是否自動套用安全區 PDCA 微調（prompts/finance_pdca_overrides.json）"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-finance-pdca:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install lightweight dependencies
+        run: pip install requests
+
+      - name: Run Weekly Finance PDCA analysis (YouTube 每日理財報 + content audit + safe-zone tuning)
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PLAYLIST_TITLE: "每日理財報"
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_FINANCE_TARGET_ID: ${{ secrets.LINE_FINANCE_TARGET_ID }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          APPLY_CHANGES: ${{ (github.event_name == 'workflow_dispatch' && inputs.apply_changes == false) && 'false' || 'true' }}
+        run: python scripts/run_weekly_finance_pdca.py
+
+      - name: Regression self-check before committing Finance PDCA overrides
+        run: |
+          python -m py_compile scripts/run_daily_finance.py scripts/render_finance_card.py scripts/build_finance_shorts.py scripts/upload_finance_youtube.py scripts/run_weekly_finance_pdca.py
+          python -c 'import json; d = json.load(open("prompts/finance_pdca_overrides.json", encoding="utf-8")); assert isinstance(d, dict); print("FINANCE_PDCA_OVERRIDES_VALID_V", d.get("version"))'
+
+      - name: Commit & push weekly Finance PDCA report and safe-zone overrides
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add finance_reports/ prompts/finance_pdca_overrides.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(finance-pdca): weekly self-optimization report $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 4
+            done
+          else
+            echo "No weekly finance PDCA report or override changes to commit."
+          fi
