@@ -10,10 +10,11 @@
 
 const GITHUB_OWNER = "EricH2100";
 const GITHUB_REPO = "fu-day365-health-bot";
-const WORKFLOW_FILE = "daily-health-newsletter.yml";
+const HEALTH_WORKFLOW_FILE = "daily-health-newsletter.yml";
+const FOOD_WORKFLOW_FILE = "daily-food-study.yml";
 
-async function triggerGitHubWorkflow(env) {
-  const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+async function triggerGitHubWorkflow(env, workflowFile) {
+  const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${workflowFile}/dispatches`;
   const resp = await fetch(url, {
     method: "POST",
     headers: {
@@ -35,21 +36,28 @@ async function triggerGitHubWorkflow(env) {
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`GitHub dispatch failed (${resp.status}): ${errText}`);
+    throw new Error(`GitHub dispatch failed (${workflowFile}, ${resp.status}): ${errText}`);
   }
-  return { ok: true, status: resp.status, triggeredAt: new Date().toISOString() };
+  return { ok: true, workflowFile, status: resp.status, triggeredAt: new Date().toISOString() };
 }
 
 export default {
-  // 每天台灣時間 05:58（UTC 21:58）由 Cloudflare 全球邊緣節點準點觸發
+  // 支援雙排程：
+  //   58 21 * * * = 台灣時間每天 05:58 -> fu日常每日健康報
+  //   58 3 * * *  = 台灣時間每天 11:58 -> 高一食品加工每日小知識（約 12:00 準時推播）
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(triggerGitHubWorkflow(env));
+    const workflowFile = event.cron === "58 3 * * *" ? FOOD_WORKFLOW_FILE : HEALTH_WORKFLOW_FILE;
+    ctx.waitUntil(triggerGitHubWorkflow(env, workflowFile));
   },
 
   // 開啟網址時只顯示健康狀態，不誤觸發推播
   async fetch(request, env) {
     return new Response(
-      JSON.stringify({ service: "fu日常 05:58 精準鬧鐘", status: "ready", schedule_taipei: "05:58 daily" }),
+      JSON.stringify({
+        service: "fu日常 & 食品加工每日小知識 精準鬧鐘",
+        status: "ready",
+        schedules_taipei: ["05:58 daily (fu日常)", "11:58 daily (食品加工小知識)"],
+      }),
       { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
   },
