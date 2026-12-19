@@ -12,6 +12,7 @@ const GITHUB_OWNER = "EricH2100";
 const GITHUB_REPO = "fu-day365-health-bot";
 const HEALTH_WORKFLOW_FILE = "daily-health-newsletter.yml";
 const FOOD_WORKFLOW_FILE = "daily-food-study.yml";
+const JUNIOR_WORKFLOW_FILE = "daily-junior-study.yml";
 
 async function triggerGitHubWorkflow(env, workflowFile) {
   const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${workflowFile}/dispatches`;
@@ -42,21 +43,29 @@ async function triggerGitHubWorkflow(env, workflowFile) {
 }
 
 export default {
-  // 支援雙排程：
+  // 支援多排程：
   //   58 21 * * * = 台灣時間每天 05:58 -> fu日常每日健康報
-  //   58 3 * * *  = 台灣時間每天 11:58 -> 高一食品加工每日小知識（約 12:00 準時推播）
+  //   58 3 * * *  = 台灣時間每天 11:58 -> 高一食品加工 ＋ 國一各科每日小知識（約 12:00 準時推播）
   async scheduled(event, env, ctx) {
-    const workflowFile = event.cron === "58 3 * * *" ? FOOD_WORKFLOW_FILE : HEALTH_WORKFLOW_FILE;
-    ctx.waitUntil(triggerGitHubWorkflow(env, workflowFile));
+    if (event.cron === "58 3 * * *") {
+      ctx.waitUntil(
+        Promise.all([
+          triggerGitHubWorkflow(env, FOOD_WORKFLOW_FILE),
+          triggerGitHubWorkflow(env, JUNIOR_WORKFLOW_FILE),
+        ])
+      );
+      return;
+    }
+    ctx.waitUntil(triggerGitHubWorkflow(env, HEALTH_WORKFLOW_FILE));
   },
 
   // 開啟網址時只顯示健康狀態，不誤觸發推播
   async fetch(request, env) {
     return new Response(
       JSON.stringify({
-        service: "fu日常 & 食品加工每日小知識 精準鬧鐘",
+        service: "fu日常 & 食品加工 & 國一全科 精準鬧鐘",
         status: "ready",
-        schedules_taipei: ["05:58 daily (fu日常)", "11:58 daily (食品加工小知識)"],
+        schedules_taipei: ["05:58 daily (fu日常)", "11:58 daily (食品加工小知識 + 國一各科小知識)"],
       }),
       { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );

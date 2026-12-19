@@ -344,7 +344,8 @@ def call_gemini_rest_json(system_instruction: str, user_prompt: str) -> str:
     models_to_try = [TEXT_MODEL, "gemini-2.0-flash"]
     last_err: Exception | None = None
     for model_name in models_to_try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
         payload: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {
@@ -355,7 +356,7 @@ def call_gemini_rest_json(system_instruction: str, user_prompt: str) -> str:
         if system_instruction:
             payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
         try:
-            resp = requests.post(url, json=payload, timeout=75)
+            resp = requests.post(url, headers=headers, json=payload, timeout=75)
             if resp.status_code >= 400:
                 last_err = RuntimeError(f"{model_name} HTTP {resp.status_code}: {resp.text[:220]}")
                 continue

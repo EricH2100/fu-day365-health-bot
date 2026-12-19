@@ -58,6 +58,13 @@ FOOD_OBSIDIAN_BASE = Path(
 )
 FOOD_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/食品加工小知識")
 
+# 國一（七年級）各科每日小知識（同步目標，零暫存殘留）
+JUNIOR_STATE_FILE = ROOT_DIR / "data" / "local_junior_synced_dates.json"
+JUNIOR_OBSIDIAN_BASE = Path(
+    "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/100學習/180 國一各科每日小知識"
+)
+JUNIOR_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/國一各科小知識")
+
 
 def sanitize_title(title: str, fallback: str) -> str:
     cleaned = re.sub(r'[\\/:*?"<>|！!？?。，,\n\r\t]+', "", title).strip()
@@ -528,6 +535,221 @@ def sync_food_study_once() -> int:
     return new_count
 
 
+def load_junior_synced_dates() -> set[str]:
+    if not JUNIOR_STATE_FILE.exists():
+        return set()
+    try:
+        return set(json.loads(JUNIOR_STATE_FILE.read_text(encoding="utf-8")).get("synced_dates", []))
+    except Exception:
+        return set()
+
+
+def save_junior_synced_dates(dates: set[str]) -> None:
+    JUNIOR_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    JUNIOR_STATE_FILE.write_text(
+        json.dumps({"synced_dates": sorted(dates)}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def fetch_remote_junior_archive_list() -> list[dict[str, Any]]:
+    url = f"https://api.github.com/repos/{REPO}/contents/junior_archive?ref={BRANCH}"
+    resp = requests.get(url, headers={"Accept": "application/vnd.github+json"}, timeout=20)
+    if resp.status_code == 404:
+        return []
+    resp.raise_for_status()
+    items = resp.json()
+    if not isinstance(items, list):
+        return []
+    return sorted(
+        [x for x in items if isinstance(x, dict) and str(x.get("name", "")).endswith(".json")],
+        key=lambda x: x["name"],
+    )
+
+
+def update_junior_obsidian_index(title_clean: str, theme_tag: str, unit: str, date_str: str) -> None:
+    try:
+        index_path = JUNIOR_OBSIDIAN_BASE / "INDEX.md"
+        if not index_path.exists():
+            return
+        content = index_path.read_text(encoding="utf-8")
+        if f"[[{title_clean}/{title_clean}" in content:
+            return
+        wiki_target = f"[[{title_clean}/{title_clean}\\|{title_clean}]]"
+        new_row = f"| 雲端同步 | {date_str} | {theme_tag} | {wiki_target} | {unit or '國一核心單元'} |"
+        marker = "| :--- | :--- | :--- | :--- | :--- |"
+        if marker in content:
+            content = content.replace(marker, f"{marker}\n{new_row}", 1)
+            tmp_path = JUNIOR_OBSIDIAN_BASE / ".INDEX.md.tmp"
+            try:
+                tmp_path.write_text(content, encoding="utf-8")
+                tmp_path.replace(index_path)
+            finally:
+                tmp_path.unlink(missing_ok=True)
+    except Exception as exc:
+        print(f"⚠️ 國一 INDEX.md 更新略過：{exc}", file=sys.stderr)
+
+
+def write_junior_obsidian_note(data: dict[str, Any], title_clean: str, img_bytes: bytes | None) -> Path:
+    date_str = str(data.get("date") or "")
+    weekday = str(data.get("weekday") or "")
+    category = str(data.get("category") or "國一全科")
+    theme_tag = str(data.get("tag") or category)
+    unit = str(data.get("unit") or category)
+    line_text = str(data.get("line_text") or "").strip()
+    card_meta = data.get("card_meta") or {}
+    bullets = card_meta.get("bullets") or []
+    exam_tip = str(card_meta.get("exam_tip") or "").strip()
+    concept_cmp = str(data.get("concept_comparison") or "").strip()
+    quiz_q = str(data.get("quiz_question") or "").strip()
+    quiz_a = str(data.get("quiz_answer") or "").strip()
+    quiz_exp = str(data.get("quiz_explanation") or "").strip()
+    deep_dive = str(data.get("deep_dive_text") or "").strip()
+
+    note_dir = JUNIOR_OBSIDIAN_BASE / title_clean
+    note_dir.mkdir(parents=True, exist_ok=True)
+
+    img_embed = ""
+    if img_bytes:
+        (note_dir / f"{title_clean}.png").write_bytes(img_bytes)
+        img_embed = f"![[{title_clean}.png]]\n"
+
+    bullets_md = "\n".join(f"{i}. {b}" for i, b in enumerate(bullets, start=1)) if bullets else "（詳見圖卡）"
+    md_content = f"""---
+tags:
+  - 學習
+  - 國一
+  - 每日小知識
+  - {category}
+date: {date_str}
+weekday: {weekday}
+category: {category}
+theme: {theme_tag}
+unit: {unit}
+source: 雲端全自動同步
+---
+# Metadata
+up :: [[180 國一各科每日小知識/INDEX|國一各科每日小知識]]
+
+# {title_clean}
+
+## 一、3:4 國一知識圖卡
+
+{img_embed}
+## 二、LINE 中午推播文案
+
+```text
+{line_text}
+```
+
+## 三、圖卡重點與觀念對照
+
+{bullets_md}
+
+- **⚖️ 觀念對照**：{concept_cmp or '詳見內文'}
+- **📌 段考必背口訣**：{exam_tip or '詳見圖卡'}
+- **⚡ 當日快答題目**：{quiz_q or '無'}
+- **✅ 解答（隔日公布）**：{quiz_a}（{quiz_exp}）
+
+## 四、國一課本深度解析與模擬考題
+
+{deep_dive or '（詳見推播重點）'}
+"""
+    md_path = note_dir / f"{title_clean}.md"
+    md_path.write_text(md_content, encoding="utf-8")
+    update_junior_obsidian_index(title_clean, theme_tag, unit, date_str)
+    return md_path
+
+
+def write_junior_desktop_archive(data: dict[str, Any], title_clean: str, img_bytes: bytes | None) -> Path | None:
+    try:
+        dest_dir = JUNIOR_DESKTOP_BASE / title_clean
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        if img_bytes:
+            (dest_dir / f"圖卡_3比4_{title_clean}.png").write_bytes(img_bytes)
+
+        card_meta = data.get("card_meta") or {}
+        bullets = card_meta.get("bullets") or []
+        exam_tip = str(card_meta.get("exam_tip") or "").strip()
+        meta_md = [
+            f"# {title_clean}（國一各科每日小知識｜{data.get('date', '')}）",
+            "",
+            f"- **科目**：{data.get('category', '')}",
+            f"- **主題**：{data.get('tag', '')}",
+            f"- **對應單元**：{data.get('unit', '')}",
+            f"- **⚖️ 觀念對照**：{data.get('concept_comparison', '')}",
+            f"- **📌 段考必背口訣**：{exam_tip}",
+            "",
+            "## 圖卡重點",
+            *[f"{i}. {b}" for i, b in enumerate(bullets, start=1)],
+            "",
+            "## LINE 推播文案",
+            "```text",
+            str(data.get("line_text") or "").strip(),
+            "```",
+            "",
+            "## 當日快問快答解答（隔日公布）",
+            f"- **題目**：{data.get('quiz_question', '')}",
+            f"- **答案**：{data.get('quiz_answer', '')} — {data.get('quiz_explanation', '')}",
+            "",
+        ]
+        deep_dive = str(data.get("deep_dive_text") or "").strip()
+        if deep_dive:
+            meta_md.extend(["## 國一課本深度解析與常見考題", deep_dive, ""])
+        (dest_dir / "文案與重點紀錄.md").write_text("\n".join(meta_md), encoding="utf-8")
+        return dest_dir
+    except Exception as exc:
+        print(f"⚠️ 國一桌面寫入略過：{exc}", file=sys.stderr)
+        return None
+
+
+def sync_junior_study_once() -> int:
+    synced = load_junior_synced_dates()
+    try:
+        remote_files = fetch_remote_junior_archive_list()
+    except Exception as exc:
+        print(f"⚠️ 檢查雲端國一小知識存檔失敗：{exc}", file=sys.stderr)
+        return 0
+    if not remote_files:
+        return 0
+
+    new_count = 0
+    for item in remote_files:
+        fname = item["name"]
+        date_key = fname.replace(".json", "")
+        if date_key in synced:
+            continue
+
+        data = json.loads(download_repo_bytes(f"junior_archive/{fname}", timeout=25).decode("utf-8"))
+        if data.get("skipped"):
+            synced.add(date_key)
+            continue
+
+        title_clean = sanitize_title(str(data.get("title") or ""), fallback=date_key)
+        img_bytes: bytes | None = None
+        card_rel = str(data.get("card_rel_path") or "").strip()
+        if card_rel:
+            try:
+                raw_img = download_repo_bytes(card_rel, timeout=40)
+                if len(raw_img) > 1000:
+                    img_bytes = raw_img
+            except Exception as exc:
+                print(f"⚠️ 國一圖卡下載失敗（先寫入文字筆記）：{exc}", file=sys.stderr)
+
+        obs_path = write_junior_obsidian_note(data, title_clean, img_bytes)
+        desk_path = write_junior_desktop_archive(data, title_clean, img_bytes)
+        if img_bytes or not card_rel:
+            synced.add(date_key)
+        new_count += 1
+        print(f"✅ 已同步國一各科小知識 [{date_key}] 《{title_clean}》")
+        print(f"   - Obsidian：{obs_path}")
+        if desk_path:
+            print(f"   - 桌面歸檔：{desk_path}")
+
+    save_junior_synced_dates(synced)
+    return new_count
+
+
 def sync_once() -> int:
     synced = load_synced_dates()
     remote_files = fetch_remote_archive_list()
@@ -571,16 +793,18 @@ def sync_once() -> int:
 
     pdca_count = sync_weekly_pdca_reports()
     food_count = sync_food_study_once()
+    junior_count = sync_junior_study_once()
     # 同步完清掉專案本機暫存檔（成品只留指定目錄，零暫存殘留）
     for tmp_local in (
         ROOT_DIR / "data" / "latest_shorts.mp4",
         ROOT_DIR / "data" / "latest_raw_art.jpg",
         ROOT_DIR / "data" / "latest_food_payload.json",
+        ROOT_DIR / "data" / "latest_junior_payload.json",
     ):
         tmp_local.unlink(missing_ok=True)
-    if new_count == 0 and pdca_count == 0 and food_count == 0:
+    if new_count == 0 and pdca_count == 0 and food_count == 0 and junior_count == 0:
         print("本機 Obsidian 與桌面已是最新狀態，無新增期數。")
-    return new_count + pdca_count + food_count
+    return new_count + pdca_count + food_count + junior_count
 
 
 if __name__ == "__main__":
