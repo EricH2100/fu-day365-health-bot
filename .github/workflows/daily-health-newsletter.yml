@@ -75,11 +75,13 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY_STATUS: ${{ secrets.YT_PRIVACY_STATUS || 'private' }}
           YT_PLAYLIST_TITLE: "每日健康報"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: |
           if [ -n "$YT_REFRESH_TOKEN" ]; then
             python scripts/build_cloud_shorts.py
             python scripts/upload_to_youtube.py
+            python scripts/stage_shorts_dropoff.py
           else
             echo "YT_REFRESH_TOKEN not set; skipping Shorts build & YouTube upload."
           fi
