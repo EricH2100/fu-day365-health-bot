@@ -1,8 +1,9 @@
 {
-  "updated_at": "2026-12-17",
-  "version": 1,
+  "updated_at": "2026-12-21",
+  "version": 2,
   "extra_writing_rules": [
-    "每篇優先挑 1 篇帶具體數字或反常識亮點的人類研究深挖，標題直接點出長輩在意的重點"
+    "標題優先鎖定睡眠、記憶、關節等長輩痛點",
+    "內容必須包含具體的數據或研究結果"
   ],
   "avoid_phrases": [
     "小貼士",
@@ -12,11 +13,17 @@
   ],
   "priority_topics_from_comments": [],
   "preferred_hook_styles": [
-    "開場直接用『你知道嗎？』拋出一個反常識發現或具體數字，3 秒內抓住長輩注意力"
+    "你知道嗎？什麼是您最關心的健康問題？",
+    "什麼是您最想了解的健康相關知識？"
   ],
   "shorts_target_chars": {
     "min": 135,
     "max": 155
   },
-  "extra_rss_keywords": []
+  "extra_rss_keywords": [
+    "睡眠",
+    "記憶",
+    "關節",
+    "健康"
+  ]
 }
