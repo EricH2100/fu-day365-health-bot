@@ -223,30 +223,7 @@ def assign_video_to_target_playlist(access_token: str, video_id: str) -> tuple[s
     return playlist_id, resolved_title
 
 
-HEALTH_CATEGORY_EMOJIS = {
-    "飲食與斷食": "🥗",
-    "運動與肌肉": "🏃",
-    "睡眠與壓力": "🌙",
-    "大腦與神經": "🧠",
-    "皮膚與抗老化": "✨",
-    "前沿科學與特殊保養": "🌿",
-}
-
-
-def pick_health_emoji(category: str, title: str = "") -> str:
-    if category in HEALTH_CATEGORY_EMOJIS:
-        return HEALTH_CATEGORY_EMOJIS[category]
-    if any(k in title for k in ("心臟", "心血管", "血壓")):
-        return "❤️"
-    if any(k in title for k in ("睡", "失眠", "壓力")):
-        return "🌙"
-    if any(k in title for k in ("腦", "記憶", "失智", "專注")):
-        return "🧠"
-    if any(k in title for k in ("跑", "肌", "運動", "散步")):
-        return "🏃"
-    if any(k in title for k in ("吃", "飲食", "斷食", "血糖", "營養")):
-        return "🥗"
-    return "💚"
+HEALTH_TITLE_EMOJI = "💚"
 
 
 def build_youtube_metadata(payload: dict[str, Any]) -> tuple[str, str, list[str]]:
@@ -257,8 +234,7 @@ def build_youtube_metadata(payload: dict[str, Any]) -> tuple[str, str, list[str]
     bullets = [re.sub(r"[【】]", "", str(b)).strip() for b in (meta.get("bullets") or []) if str(b).strip()]
     action_tip = str(meta.get("action_tip") or "").strip()
 
-    emoji = pick_health_emoji(category, raw_title)
-    prefixed_title = raw_title if raw_title.startswith(tuple(HEALTH_CATEGORY_EMOJIS.values()) + ("💚", "❤️")) else f"{emoji} {raw_title}"
+    prefixed_title = raw_title if raw_title.startswith(HEALTH_TITLE_EMOJI) else f"{HEALTH_TITLE_EMOJI} {raw_title}"
     yt_title = f"{prefixed_title}｜fu日常 #Shorts"
     desc_parts = [
         article_text,
