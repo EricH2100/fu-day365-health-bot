@@ -27,7 +27,31 @@ permissions:
   contents: write
 
 jobs:
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      run_health: ${{ steps.check.outputs.run_health }}
+      run_noon_study: ${{ steps.check.outputs.run_noon_study }}
+    steps:
+      - name: Determine schedule slot (05:58 morning health vs 11:58 noon study)
+        id: check
+        run: |
+          HOUR=$((10#$(TZ=Asia/Taipei date +%H)))
+          EVENT="${{ github.event_name }}"
+          DRY="${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}"
+          FORCE="${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}"
+          echo "Taipei hour=$HOUR, event=$EVENT, dry_run=$DRY, force_run=$FORCE"
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY" != "true" ] && [ "$FORCE" != "true" ] && [ "$HOUR" -ge 11 ] && [ "$HOUR" -le 13 ]; then
+            echo "run_health=false" >> "$GITHUB_OUTPUT"
+            echo "run_noon_study=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_health=true" >> "$GITHUB_OUTPUT"
+            echo "run_noon_study=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish-daily-health:
+    needs: route
+    if: ${{ needs.route.outputs.run_health == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -109,3 +133,72 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
           ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
         run: python scripts/run_daily_newsletter.py --mode send
+
+  publish-noon-study-cards:
+    needs: route
+    if: ${{ needs.route.outputs.run_noon_study == 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install lightweight emoji font
+        run: |
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies & Chromium for 3:4 study card rendering
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Generate today's high-school food & junior-high study cards
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          DRY_RUN: "false"
+          FORCE_RUN: "false"
+          ENABLE_IMAGE: "true"
+        run: |
+          python scripts/run_daily_food_study.py --mode generate
+          python scripts/run_daily_junior_study.py --mode generate
+
+      - name: Commit & push generated study cards, archives and histories
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git add data/food_history.json food_cards/ food_archive/ data/junior_history.json junior_cards/ junior_archive/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish noon study cards (food + junior) $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git push
+          else
+            echo "No new study card changes to commit."
+          fi
+
+      - name: Send high-school food & junior-high study cards to LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          LINE_FOOD_TARGET_ID: ${{ secrets.LINE_FOOD_TARGET_ID }}
+          LINE_JUNIOR_TARGET_ID: ${{ secrets.LINE_JUNIOR_TARGET_ID }}
+          LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
+          IMAGE_BASE_URL: ${{ secrets.IMAGE_BASE_URL }}
+          DRY_RUN: "false"
+          ENABLE_IMAGE: "true"
+        run: |
+          python scripts/run_daily_food_study.py --mode send
+          python scripts/run_daily_junior_study.py --mode send
