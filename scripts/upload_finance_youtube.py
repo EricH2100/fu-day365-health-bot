@@ -34,6 +34,24 @@ DEFAULT_MP4_PATH = ROOT_DIR / "data" / "latest_finance_shorts.mp4"
 DEFAULT_PLAYLIST_TITLE = "fuDay理財報"
 DEFAULT_PLAYLIST_ID = "PLCjFljJU6zcc"
 
+# 依理財報類別在每部影片標題最前面自動加上財務相關 emoji（在 fu日常頻道一眼辨識）
+CATEGORY_FINANCE_EMOJI: dict[str, str] = {
+    "定期定額學ETF": "📈",
+    "ETF與指數投資": "📈",
+    "錢怎麼分開放才穩": "💰",
+    "資產配置與風控": "💰",
+    "退休金怎麼領最穩": "🏦",
+    "退休金與現金流": "🏦",
+    "理財心態不衝動": "🪙",
+    "行為財務與心態": "🪙",
+    "省錢節稅與防詐": "💳",
+    "省錢稅務與防詐": "💳",
+    "物價利率看荷包": "💵",
+    "總經白話解讀": "💵",
+    "變有錢的小習慣": "💰",
+    "經典理財智慧": "💰",
+}
+
 
 def find_or_create_finance_playlist(access_token: str, playlist_title: str) -> tuple[str, str]:
     """在 fu日常 頻道中搜尋同名播放清單；若找不到則自動建立新的「每日理財報」公開播放清單。"""
@@ -90,13 +108,16 @@ def find_or_create_finance_playlist(access_token: str, playlist_title: str) -> t
 
 def build_finance_youtube_metadata(payload: dict[str, Any]) -> tuple[str, str, list[str]]:
     raw_title = str(payload.get("title") or "每日穩健理財知識").strip().rstrip("！!")
+    # 清除標題原本可能誤帶的前導 emoji，避免重複
+    raw_title = re.sub(r"^[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\s]+", "", raw_title).strip() or "每日穩健理財知識"
     category = str(payload.get("category") or "每日理財").strip()
+    lead_emoji = CATEGORY_FINANCE_EMOJI.get(category, "💰")
     article_text = str(payload.get("article_text") or "").strip()
     meta = payload.get("card_meta") or {}
     bullets = [re.sub(r"[【】]", "", str(b)).strip() for b in (meta.get("bullets") or []) if str(b).strip()]
     action_tip = re.sub(r"[【】]", "", str(meta.get("action_tip") or "")).strip()
 
-    yt_title = f"{raw_title}｜fu日常 每日理財報 #Shorts"
+    yt_title = f"{lead_emoji} {raw_title}｜fu日常 每日理財報 #Shorts"
     desc_parts = [
         article_text,
         "",
