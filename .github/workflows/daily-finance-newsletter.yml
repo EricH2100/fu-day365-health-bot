@@ -1,9 +1,13 @@
 name: fu日常 Daily Finance Newsletter (LINE + 每日理財報 Shorts - 0 Cost Cloud)
 
 on:
+  # 第一道雙保險（0 延遲接力）：每天台灣 05:58 Cloudflare 鬧鐘準點跑完「每日健康報」後，約 06:00 立刻自動接力啟動「每日理財報」
+  # （若未來 Cloudflare 也更新為新版 worker.js 於 05:58 同步觸發，內建同日去重會自動秒略過，絕不重發）
+  workflow_run:
+    workflows: ["fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)"]
+    types: [completed]
   schedule:
-    # 主鬧鐘由 Cloudflare Workers 每天台灣時間 05:58 (UTC 21:58) 精準觸發 workflow_dispatch
-    # 這裡保留錯峰兜底鬧鐘（台灣 06:12 = UTC 22:12，錯開健康報 06:07），若已發過會自動去重跳過
+    # 第二道兜底鬧鐘（台灣 06:12 = UTC 22:12），若前兩道都未觸發則由 GitHub 兜底，已發過會自動跳過
     - cron: "12 22 * * *"
   workflow_dispatch:
     inputs:
