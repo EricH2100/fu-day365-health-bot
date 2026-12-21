@@ -11,9 +11,8 @@
      - 歸納真實觀眾留言點菜需求與回饋
   3. Act（安全區全自動微調 ＋ 財經合規紅線保護）：
      - 僅更新 prompts/finance_pdca_overrides.json（嚴格過濾紅線詞、鎖定 Shorts 字數 120～180 字）
-  4. Report（留檔與推播）：
-     - 產出完整週報 finance_reports/weekly_pdca_YYYY-MM-DD.md（供 Mac 本機自動同步進 Obsidian）
-     - 推播精簡 1 屏週報摘要至管理員 LINE
+  4. Report（留檔與同步）：
+     - 產出完整週報 finance_reports/weekly_pdca_YYYY-MM-DD.md（供 Mac 本機自動同步進 Obsidian，預設不推播 LINE）
 """
 
 from __future__ import annotations
@@ -488,6 +487,8 @@ def main() -> None:
     ai_out = parse_json_object(raw)
 
     report_body = str(ai_out.get("report_markdown") or "").strip()
+    for src, dst in [("點贊", "按讚"), ("質量", "品質"), ("視頻", "影片"), ("信息", "資訊"), ("通脹", "通膨"), ("合同", "合約")]:
+        report_body = report_body.replace(src, dst)
     line_summary = re.sub(r"[*#`]", "", str(ai_out.get("line_summary") or "")).strip()
     proposal = ai_out.get("proposed_overrides") or {}
 
@@ -576,9 +577,11 @@ up :: [[190 每日理財報/INDEX|fu日常每日理財報]]
         f"📂 完整數據表與調整明細已存檔，開機將自動同步至 Obsidian《PDCA週報》。"
     )
     if dry_run:
-        print("\n=== LINE 理財週報摘要預覽 ===\n" + line_msg)
-    else:
+        print("\n=== 理財週報摘要預覽 ===\n" + line_msg)
+    elif env_bool("ENABLE_PDCA_LINE_PUSH", default=False):
         send_line_summary(line_msg)
+    else:
+        print("ℹ️ 已設定每週 PDCA 結果僅留檔至 finance_reports/ 與 Obsidian，不推播至 LINE。", flush=True)
 
 
 if __name__ == "__main__":

@@ -560,10 +560,12 @@ up :: [[210 fu日常每日健康報/INDEX|fu日常每日健康報]]
         f"📂 完整數據表與調整明細已存檔，開機將自動同步至 Obsidian《PDCA週報》。"
     )
     if dry_run:
-        print("\n=== LINE 週報摘要預覽 ===\n" + line_msg)
+        print("\n=== 週報摘要預覽 ===\n" + line_msg)
         print("\n=== 完整週報預覽 ===\n" + full_report)
-    else:
+    elif env_bool("ENABLE_PDCA_LINE_PUSH", default=False):
         send_line_summary(line_msg)
+    else:
+        print("ℹ️ 已設定每週 PDCA 結果僅留檔至 reports/ 與 Obsidian，不推播至 LINE。", flush=True)
 
 
 if __name__ == "__main__":
