@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-22",
+  "weekday": "週二",
+  "category": "英文",
+  "tag": "週二｜英文",
+  "unit": "七上英文・動詞使用",
+  "skipped": false,
+  "title": "英文簡單現在式的be動詞與一般動詞",
+  "hook": "為什麼我不能說I am like apples？英文動詞使用有什麼規則呢？",
+  "core_principle": "英文簡單現在式裡，be動詞與一般動詞不能直接並排，be動詞自己往前移或加not， 一般動詞必須找助動詞do/does幫忙",
+  "concept_comparison": "be動詞問句與否定句自己往前移或加not，與一般動詞找助動詞do/does幫忙的差異",
+  "quiz_question": "Which sentence is correct：I am play basketball or I play basketball？",
+  "quiz_answer": "I play basketball",
+  "quiz_explanation": "因為play basketball是一般動詞，所以不需要be動詞",
+  "prev_quiz_reveal": {
+    "date": "2026-12-21",
+    "title": "譬喻與轉化的分別",
+    "quiz_question": "月亮像白玉盤是譬喻還是轉化？",
+    "quiz_answer": "譬喻",
+    "quiz_explanation": "因為有喻詞『像』把月亮比成白玉盤"
+  },
+  "line_text": "🎒 國一各科每日小知識｜2026年12月22日\n🏷️ 週二｜英文（七上英文・動詞使用）\n\n🔓 昨日快答揭曉（譬喻與轉化的分別）：\n👉 譬喻！因為有喻詞『像』把月亮比成白玉盤\n\n❓ 為什麼我不能說I am like apples？英文動詞使用有什麼規則呢？\n💡 英文簡單現在式裡，be動詞與一般動詞不能直接並排，be動詞自己往前移或加not， 一般動詞必須找助動詞do/does幫忙\n⚖️ 觀念對照：be動詞問句與否定句自己往前移或加not，與一般動詞找助動詞do/does幫忙的差異\n\n⚡ 今日 10 秒快問快答：\nWhich sentence is correct：I am play basketball or I play basketball？\n（明天中午 12:00 準時公布答案！）",
+  "card_rel_path": "junior_cards/2026-12-22.png",
+  "card_meta": {
+    "title": "英文簡單現在式的be動詞與一般動詞",
+    "unit": "七上英文・動詞使用",
+    "bullets": [
+      "【be動詞】與一般動詞不能直接並排",
+      "【助動詞】do/does幫忙一般動詞問句與否定句",
+      "【簡單現在式】be動詞自己往前移或加not"
+    ],
+    "exam_tip": "be動詞自己搬， 一般動詞找do幫忙",
+    "scene_prompt": "Pure English only! A cheerful pastel picture-book junior high study scene matching today's subject topic, strictly no text or letters"
+  },
+  "deep_dive_text": "### 📖 課本核心整理\n英文簡單現在式的be動詞與一般動詞有什麼不同？\nbe動詞自己往前移或加not， 一般動詞必須找助動詞do/does幫忙\n\n### ⚖️ 易混淆觀念對照\nbe動詞問句與否定句與一般動詞找助動詞do/does幫忙的差異\nbe動詞：Are you happy？\n一般動詞：Do you like apples？\n\n### 📝 國一段考／會考模擬精練\n1. Which sentence is correct：I am play basketball or I play basketball？\nA) I am play basketball\nB) I play basketball\nAnswer：B) I play basketball\n\n2. Which sentence is correct：He doesn't play basketball or He not play basketball？\nA) He doesn't play basketball\nB) He not play basketball\nAnswer：A) He doesn't play basketball"
+}

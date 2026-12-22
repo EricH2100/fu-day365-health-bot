@@ -29,6 +29,16 @@
       "quiz_question": "月亮像白玉盤是譬喻還是轉化？",
       "quiz_answer": "譬喻",
       "quiz_explanation": "因為有喻詞『像』把月亮比成白玉盤"
+    },
+    {
+      "date": "2026-12-22",
+      "tag": "週二｜英文",
+      "category": "英文",
+      "unit": "七上英文・動詞使用",
+      "title": "英文簡單現在式的be動詞與一般動詞",
+      "quiz_question": "Which sentence is correct：I am play basketball or I play basketball？",
+      "quiz_answer": "I play basketball",
+      "quiz_explanation": "因為play basketball是一般動詞，所以不需要be動詞"
     }
   ]
 }
