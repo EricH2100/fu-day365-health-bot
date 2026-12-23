@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-23",
+  "weekday": "週三",
+  "category": "數學",
+  "tag": "週三｜數學",
+  "unit": "七上數學・指數律",
+  "skipped": false,
+  "title": "指數律最大陷阱：括號的重要性",
+  "hook": "你知道括號在指數律中有什麼不同嗎？(-2)⁴和-2⁴的答案竟然不一樣",
+  "core_principle": "指數律中，括號決定了運算的優先順序，(-2)⁴代表-2乘以自己四次，結果是正數，而-2⁴則代表負號在最後才被套用",
+  "concept_comparison": "(-2)⁴ vs -2⁴：括號決定了負號的作用範圍，前者是四次乘法，後者是單純的負號",
+  "quiz_question": "如果今天要計算(-3)⁵的結果，該如何計算？是-3乘以自己五次，還是單純的負號在最後被套用",
+  "quiz_answer": "(-3)⁵ = -243",
+  "quiz_explanation": "因為括號包含了負號，所以是-3乘以自己五次，結果是負數",
+  "prev_quiz_reveal": {
+    "date": "2026-12-22",
+    "title": "英文簡單現在式的be動詞與一般動詞",
+    "quiz_question": "Which sentence is correct：I am play basketball or I play basketball？",
+    "quiz_answer": "I play basketball",
+    "quiz_explanation": "因為play basketball是一般動詞，所以不需要be動詞"
+  },
+  "line_text": "🎒 國一各科每日小知識｜2026年12月23日\n🏷️ 週三｜數學（七上數學・指數律）\n\n🔓 昨日快答揭曉（英文簡單現在式的be動詞與一般動詞）：\n👉 I play basketball！因為play basketball是一般動詞，所以不需要be動詞\n\n❓ 你知道括號在指數律中有什麼不同嗎？(-2)⁴和-2⁴的答案竟然不一樣\n💡 指數律中，括號決定了運算的優先順序，(-2)⁴代表-2乘以自己四次，結果是正數，而-2⁴則代表負號在最後才被套用\n⚖️ 觀念對照：(-2)⁴ vs -2⁴：括號決定了負號的作用範圍，前者是四次乘法，後者是單純的負號\n\n⚡ 今日 10 秒快問快答：\n如果今天要計算(-3)⁵的結果，該如何計算？是-3乘以自己五次，還是單純的負號在最後被套用\n（明天中午 12:00 準時公布答案！）",
+  "card_rel_path": "junior_cards/2026-12-23.png",
+  "card_meta": {
+    "title": "指數律最大陷阱：括號的重要性",
+    "unit": "七上數學・指數律",
+    "bullets": [
+      "【括號】決定了運算的優先順序",
+      "【指數律】適用於整數和分數",
+      "【負號】的作用範圍由括號決定"
+    ],
+    "exam_tip": "括號決定一切，注意運算順序",
+    "scene_prompt": "A cheerful pastel picture-book junior high study scene with a student surrounded by math formulas and equations on a whiteboard, with a big smile on their face"
+  },
+  "deep_dive_text": "### 📖 課本核心整理\n指數律是數學中的一個基本概念，指的是一個數字的乘法運算可以用指數的形式來表示。今天的課題是指數律中的括號問題，括號決定了運算的優先順序。\n\n### ⚖️ 易混淆觀念對照\n(-2)⁴和-2⁴是兩個容易混淆的概念，前者是-2乘以自己四次，結果是正數，而後者是單純的負號在最後才被套用，結果是負數。\n\n### 📝 國一段考／會考模擬精練\n題目1：計算(-2)⁵的結果\nA）-32\nB）32\n答案：A\n解析：因為括號包含了負號，所以是-2乘以自己五次，結果是負數\n題目2：計算-3⁴的結果\nA）-81\nB）81\n答案：B\n解析：因為沒有括號包含負號，所以是單純的負號在最後才被套用，結果是正數"
+}

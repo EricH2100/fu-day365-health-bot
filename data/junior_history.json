@@ -39,6 +39,16 @@
       "quiz_question": "Which sentence is correct：I am play basketball or I play basketball？",
       "quiz_answer": "I play basketball",
       "quiz_explanation": "因為play basketball是一般動詞，所以不需要be動詞"
+    },
+    {
+      "date": "2026-12-23",
+      "tag": "週三｜數學",
+      "category": "數學",
+      "unit": "七上數學・指數律",
+      "title": "指數律最大陷阱：括號的重要性",
+      "quiz_question": "如果今天要計算(-3)⁵的結果，該如何計算？是-3乘以自己五次，還是單純的負號在最後被套用",
+      "quiz_answer": "(-3)⁵ = -243",
+      "quiz_explanation": "因為括號包含了負號，所以是-3乘以自己五次，結果是負數"
     }
   ]
 }
