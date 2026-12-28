@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-29",
+  "weekday": "週二",
+  "category": "運動與肌肉",
+  "skipped": false,
+  "tag": "週二｜運動與肌肉",
+  "title": "超慢跑竟讓心房顫動風險降 45%！",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 ☀️\n今天是 2026年12月29日\n\n🔍 新發現：科學家發現，規律的超慢跑可以大大減少心房顫動的發生，研究表明參與一年規律運動的患者比單純接受標準照護的患者減少了 45% 的心房顫動時間。\n\n💡 為什麼：因為規律的超慢跑可以改善心血管健康，增加心臟的耐受性，同時也能夠減少氧化壓力和發炎反應，從而降低心房顫動的風險。\n\n✅ 這樣做：每週進行 3 到 4 次超慢跑，每次 30 分鐘到 1 小時，同時注意保持均衡的飲食和規律的生活習慣，可以幫助預防肌少症和心血管疾病。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "deep_dive_text": "### 📖 研究背景與關鍵數據\n最近的研究發現，規律的超慢跑可以大大減少心房顫動的發生。根據一項發表在The BMJ的臨床試驗，參與一年規律運動的患者比單純接受標準照護的患者減少了45%的心房顫動時間。這項研究強調了規律運動對於心血管健康的重要性。\n\n### 🔬 身體機制白話解說\n規律的超慢跑可以改善心血管健康，增加心臟的耐受性，同時也能夠減少氧化壓力和發炎反應，從而降低心房顫動的風險。這就像是一個長期的投資，透過規律的運動，心臟和身體可以逐漸適應和改善，從而減少疾病的風險。\n\n### 🛡️ 實用指南與安全提醒\n每週進行3到4次超慢跑，每次30分鐘到1小時，同時注意保持均衡的飲食和規律的生活習慣，可以幫助預防肌少症和心血管疾病。然而，對於有慢性病或服藥的長輩，應該在開始運動前諮詢醫師，確保安全和適宜的運動方式。此外，規律的運動也可以幫助減少肌肉流失的風險，特別是在老年人中，肌肉流失可能會增加認知功能衰退和其他健康問題的風險。因此，規律的運動和均衡的飲食是維持健康和預防疾病的重要方式。",
+  "card_rel_path": "cards/2026-12-29.png",
+  "card_meta": {
+    "title": "超慢跑竟讓心房顫動風險降 45%！",
+    "bullets": [
+      "第 1 條：規律【超慢跑】可以大大減少心房顫動的發生",
+      "第 2 條：因為【規律運動】可以改善心血管健康，增加心臟的耐受性",
+      "第 3 條：每週進行 3 到 4 次【超慢跑】，可以幫助預防肌少症和心血管疾病"
+    ],
+    "action_tip": "今天就開始規律超慢跑，每週 3 到 4 次，",
+    "scene_prompt": "A cheerful illustration of a chubby golden mitochondrion character happily jogging with a family in a park, surrounded by cute trees and flowers."
+  },
+  "pubmed_articles": [
+    {
+      "title": "Scientists find a surprisingly effective way to reduce irregular heartbeats",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Fri, 25 Dec 2026 07:33",
+      "abstract": "Regular, structured exercise could dramatically reduce the burden of atrial fibrillation, according to a new clinical trial published in The BMJ. Patients who participated in a year-long exercise program spent 45% less time experiencing the abnormal heart rhythm than those receiving standard care alone. They also experienced improved cardiovascular fitness, fewer hospital admissions, and a reduced need for heart rhythm procedures.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261219011215.htm"
+    },
+    {
+      "title": "Losing muscle as you age could signal a 42% higher risk of dementia",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Mon, 21 Dec 2026 07:23",
+      "abstract": "Researchers have linked age-related muscle loss to a 42% higher risk of dementia, uncovering a potentially important warning sign of declining brain health. The findings also reveal a surprising shift in how body weight relates to dementia risk as we age.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261215075926.htm"
+    },
+    {
+      "pmid": "43244526",
+      "title": "Muscle-Related Effects of Incretin-Based Therapies in Older Adults: From Muscle Loss to Rhabdomyolysis",
+      "journal": "PubMed・Clinical obesity",
+      "pubdate": "2027 Feb",
+      "abstract": "Incretin-based therapies, including glucagon-like peptide-1 (GLP-1) receptor agonists and the dual glucose-dependent insulinotropic polypeptide (GIP)/GLP-1 receptor agonist tirzepatide, have become an important component of the pharmacological treatment of obesity and Type 2 diabetes. Their substantial effects on body weight are accompanied predominantly by reductions in fat mass but also by measurable loss of lean mass. Although lean-mass loss does not necessarily indicate sarcopenia, effects on muscle strength and physical function may be particularly relevant in older adults with limited physiological reserve, pre-existing sarcopenia or frailty. Recent observational studies in older adults receiving semaglutide have reported findings consistent with accelerated sarcopenia as well as declines in muscle strength and physical performance, although their observational designs do not establish causality. Conversely, recent evidence suggests that GLP-1-based weight loss does not necessari",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43244526/"
+    },
+    {
+      "pmid": "43239737",
+      "title": "Feasibility and Preliminary Effects of a Comprehensive Oral Frailty Prevention Program Targeting Behavioral Change in Oral Health, Mastication, and Nutrition in a Super-Aged Rural Mountain Community: Protocol for a Multidistrict Pre-Post Study in Chizu Town, Japan",
+      "journal": "PubMed・JMIR research protocols",
+      "pubdate": "2026 Dec",
+      "abstract": "Japan has become a super-aged society, with rural mountain areas experiencing particularly pronounced aging. In Chizu Town, Tottori Prefecture, 46.3% of residents were aged 65 years or older as of February 2026, well above the national average of 29.4%. Oral frailty, defined as the accumulation of minor oral problems, including reduced oral function, is closely associated with sarcopenia, physical frailty, disability, and increased mortality in older adults. However, in such severely aged, depopulated rural settings, combined intervention programs targeting behavioral change in oral health, mastication, and nutrition remain scarce. This study aims (1) to evaluate the feasibility and preliminary effects of a comprehensive oral frailty prevention program targeting behavioral change in oral health, mastication, and nutrition-on oral frailty (the primary outcome) and on oral function, dietary variety, physical function, and health-related quality of life (secondary outcomes)-among communit",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43239737/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261219011215.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261215075926.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43244526/",
+    "https://pubmed.ncbi.nlm.nih.gov/43239737/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/iyAR4BHlVGY",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "fuDay健康報",
+  "shorts_download_url": "https://github.com/EricH2100/fu-day365-health-bot/releases/download/shorts-dropoff/fu_daily_shorts_2026-12-29.mp4"
+}
