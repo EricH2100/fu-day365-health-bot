@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-29",
+  "weekday": "週二",
+  "category": "英文",
+  "tag": "週二｜英文",
+  "unit": "七上英文・簡單現在式",
+  "skipped": false,
+  "title": "英文簡單現在式的be動詞與一般動詞差",
+  "hook": "為什麼我總是寫錯英文簡單現在式的be動詞和一般動詞，怎麼區分和使用它們呢",
+  "core_principle": "be動詞和一般動詞不能直接並排使用，be動詞自己往前移或加not， 一般動詞必須找助動詞do/does幫忙",
+  "concept_comparison": "be動詞vs一般動詞：be動詞自己問和否定， 一般動詞找do/does幫忙",
+  "quiz_question": "Which sentence is correct: 'I am like apples' or 'I like apples'",
+  "quiz_answer": "I like apples",
+  "quiz_explanation": "因為be動詞和一般動詞不能直接並排使用",
+  "prev_quiz_reveal": {
+    "date": "2026-12-28",
+    "title": "譬喻與轉化的差異",
+    "quiz_question": "下列哪一句是譬喻：月亮像白玉盤，春風溫柔地吻著臉頰",
+    "quiz_answer": "月亮像白玉盤",
+    "quiz_explanation": "因為有『像』這個喻詞，所以是譬喻"
+  },
+  "line_text": "🎒 國一各科每日小知識｜2026年12月29日\n🏷️ 週二｜英文（七上英文・簡單現在式）\n\n🔓 昨日快答揭曉（譬喻與轉化的差異）：\n👉 月亮像白玉盤！因為有『像』這個喻詞，所以是譬喻\n\n❓ 為什麼我總是寫錯英文簡單現在式的be動詞和一般動詞，怎麼區分和使用它們呢\n💡 be動詞和一般動詞不能直接並排使用，be動詞自己往前移或加not， 一般動詞必須找助動詞do/does幫忙\n⚖️ 觀念對照：be動詞vs一般動詞：be動詞自己問和否定， 一般動詞找do/does幫忙\n\n⚡ 今日 10 秒快問快答：\nWhich sentence is correct: 'I am like apples' or 'I like apples'\n（明天中午 12:00 準時公布答案！）",
+  "card_rel_path": "junior_cards/2026-12-29.png",
+  "card_meta": {
+    "title": "英文簡單現在式的be動詞與一般動詞差",
+    "unit": "七上英文・簡單現在式",
+    "bullets": [
+      "【be動詞】自己往前移或加not問和否定",
+      "【一般動詞】找【do/does】幫忙問和否定",
+      "【be動詞】和【一般動詞】不能直接並排使用是英文簡單現在式的易錯點"
+    ],
+    "exam_tip": "be動詞自己問和否定， 一般動詞找do幫忙",
+    "scene_prompt": "Pure English only! A cheerful pastel picture-book junior high study scene with a girl writing English sentences on a blackboard, strictly no text or letters"
+  },
+  "deep_dive_text": "### 📖 課本核心整理\n英文簡單現在式的be動詞和一般動詞有什麼不同呢？\nbe動詞包括am、is、are，自己往前移或加not問和否定；一般動詞則必須找助動詞do/does幫忙問和否定。\n\n### ⚖️ 易混淆觀念對照\nbe動詞和一般動詞的區別在於它們的問和否定方式不同，be動詞自己問和否定， 一般動詞找do/does幫忙。\n\n### 📝 國一段考／會考模擬精練\n1. Which sentence is correct: 'He is play basketball' or 'He plays basketball'\n Answer: He plays basketball\n Explanation: 因為be動詞和一般動詞不能直接並排使用\n2. Which sentence is correct: 'Does she like apples' or 'She likes apples'\n Answer: She likes apples\n Explanation: 因為一般動詞在簡單現在式中不需要助動詞do/does"
+}
