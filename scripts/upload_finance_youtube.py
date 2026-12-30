@@ -99,7 +99,7 @@ def build_finance_youtube_metadata(payload: dict[str, Any]) -> tuple[str, str, l
     bullets = [re.sub(r"[【】]", "", str(b)).strip() for b in (meta.get("bullets") or []) if str(b).strip()]
     action_tip = re.sub(r"[【】]", "", str(meta.get("action_tip") or "")).strip()
 
-    yt_title = f"{FINANCE_TITLE_EMOJI} {raw_title}｜fu日常 每日理財報 #Shorts"
+    yt_title = f"{FINANCE_TITLE_EMOJI} {raw_title} #Shorts"
     desc_parts = [
         article_text,
         "",

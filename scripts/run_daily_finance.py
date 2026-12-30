@@ -742,7 +742,7 @@ def generate_daily_finance_article(
 
 請嚴格只輸出一個純 JSON 物件（不要加 ```json 或任何解釋文字，禁止 Markdown 星號或井號）：
 {{
-  "title": "10～14 字以內、道地台灣白話且吸睛的主標題（不可報個股明牌，例如『通膨年漲 3% 定存會縮水嗎』）",
+  "title": "10～14 字以內、帶荷包痛點／具體數字／反差問句的台灣白話標題（嚴禁新聞腔如『全球股市溫和』『退休金新選擇』，不可報個股明牌；例：『100萬放定存，一年竟變薄這麼多？』）",
   "finding": "60～80 字，鎖定今天【主選核心素材】寫出具體數字或反常識亮點，像台灣人聊天一樣自然（不要重複寫『🔍 新發現：』前綴）",
   "why": "45～65 字，用生活化比喻白話講清楚背後的財務邏輯或風險原因（不要重複寫『💡 為什麼：』前綴）",
   "action": "55～75 字，給出 1～2 個一般台灣家庭與長輩做得到、可量化的檢查步驟或小行動（寫明比例、金額或頻率；嚴禁建議買賣個股、冷門海外公債或高槓桿商品；不要重複寫『✅ 這樣做：』前綴）"
@@ -829,13 +829,13 @@ def extract_card_metadata(
     """提煉 3:4 可愛風大字圖卡標題、3 條順口台灣白話短句（發現→原因→做法）、底部行動條與無字繪本英文場景。"""
     prompt = f"""請根據以下「fu日常 · 每日理財報」文案，產出「3:4 可愛風大字圖卡」所需的 JSON（只輸出純 JSON 物件，不要加 ```json 或額外文字）：
 {{
-  "title": "10～14 字以內順口吸睛的台灣繁中主標題（必須緊扣今天新聞主題，不可報個股明牌）",
+  "title": "10～14 字以內帶數字／痛點／反差問句的台灣繁中主標題（嚴禁平淡新聞標題，必須緊扣今天主題，不報個股明牌）",
   "bullets": [
     "11～16 字以內自然台灣白話短句（寫關鍵發現，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第1條』）",
     "11～16 字以內自然台灣白話短句（寫背後原因，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第2條』）",
     "11～16 字以內自然台灣白話短句（寫一般台灣家庭做得到的小行動，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第3條』）"
   ],
-  "action_tip": "11～15 字以內、緊扣今日主題的一句具體小行動（一行顯示最美觀，嚴禁加【】括號，不可照抄其他主題）",
+  "action_tip": "11～16 字以內、緊扣今日主題的一句具體小行動（一行顯示最美觀，嚴禁加【】括號，不可照抄其他主題）",
   "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's finance topic, featuring an adorable chubby smiling golden piggy bank or glowing little gold coin sprite with cozy daily props (like a piggy jar, small ledger notebook, coffee mug, or magnifying glass). Strictly NO text, NO numbers, NO currency symbols."
 }}
 

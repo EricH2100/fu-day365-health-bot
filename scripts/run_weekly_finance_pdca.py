@@ -368,17 +368,22 @@ def validate_and_merge_overrides(
         return out if out else fallback
 
     for field, limit, max_len in [
-        ("extra_writing_rules", 6, 95),
-        ("avoid_phrases", 15, 20),
+        ("extra_writing_rules", 5, 95),
+        ("avoid_phrases", 18, 20),
         ("priority_topics_from_comments", 5, 50),
-        ("preferred_hook_styles", 4, 85),
+        ("preferred_hook_styles", 4, 90),
         ("extra_rss_keywords", 10, 24),
     ]:
         old_val = list(merged.get(field) or [])
         if field in proposal:
             new_val = sanitize_list(proposal.get(field), limit, max_len, old_val)
+            # 過濾掉腳本無法執行的空泛視覺／剪輯口號，只保留真正會餵進 Prompt 的規則
+            if field == "extra_writing_rules":
+                unexecutable = ("加入圖片", "加入表格", "視覺效果", "動畫", "背景音樂", "剪輯節奏")
+                filtered_rules = [r for r in new_val if not any(u in r for u in unexecutable)]
+                new_val = filtered_rules or old_val
             if field == "avoid_phrases":
-                for core_bad in ("通脹", "市盈率", "股息率", "國債", "質量", "小貼士", "視頻", "點贊", "賬戶"):
+                for core_bad in ("通脹", "市盈率", "股息率", "國債", "質量", "小貼士", "視頻", "點贊", "賬戶", "合同", "早安，這裡是"):
                     if core_bad not in new_val:
                         new_val.append(core_bad)
             if new_val != old_val:
@@ -386,10 +391,10 @@ def validate_and_merge_overrides(
                 changes.append(f"`{field}` 更新為 {len(new_val)} 項")
 
     if isinstance(proposal.get("shorts_target_chars"), dict):
-        old_c = merged.get("shorts_target_chars") or {"min": 135, "max": 155}
+        old_c = merged.get("shorts_target_chars") or {"min": 95, "max": 120}
         try:
-            mn = max(120, min(160, int(proposal["shorts_target_chars"].get("min", old_c.get("min", 135)))))
-            mx = max(mn + 15, min(180, int(proposal["shorts_target_chars"].get("max", old_c.get("max", 155)))))
+            mn = max(85, min(115, int(proposal["shorts_target_chars"].get("min", old_c.get("min", 95)))))
+            mx = max(mn + 15, min(135, int(proposal["shorts_target_chars"].get("max", old_c.get("max", 120)))))
             new_c = {"min": mn, "max": mx}
             if new_c != old_c:
                 merged["shorts_target_chars"] = new_c
@@ -442,22 +447,42 @@ def main() -> None:
     public_count = sum(1 for v in videos if v["privacy"] == "public")
     private_count = sum(1 for v in videos if v["privacy"] == "private")
 
+    # 量化結構歸因：片長區間 vs 平均觀看、標題含數字／問號 vs 平淡標題
+    def _avg_views(subset: list[dict[str, Any]]) -> float:
+        return round(sum(x["views"] for x in subset) / len(subset), 1) if subset else 0.0
+
+    dur_buckets = {
+        "short_le_25s": {"count": len([v for v in videos if 0 < v["duration_sec"] <= 25]), "avg_views": _avg_views([v for v in videos if 0 < v["duration_sec"] <= 25])},
+        "mid_26_34s": {"count": len([v for v in videos if 26 <= v["duration_sec"] <= 34]), "avg_views": _avg_views([v for v in videos if 26 <= v["duration_sec"] <= 34])},
+        "long_ge_35s": {"count": len([v for v in videos if v["duration_sec"] >= 35]), "avg_views": _avg_views([v for v in videos if v["duration_sec"] >= 35])},
+    }
+    has_num_or_q = [v for v in videos if re.search(r"[\d%％？?]", v["title"])]
+    plain_titles = [v for v in videos if not re.search(r"[\d%％？?]", v["title"])]
+    title_pattern_stats = {
+        "with_number_or_question": {"count": len(has_num_or_q), "avg_views": _avg_views(has_num_or_q)},
+        "plain_statement": {"count": len(plain_titles), "avg_views": _avg_views(plain_titles)},
+    }
+
     print(
         f"📊 理財報數據蒐集完成：近檔 {len(archives)} 篇｜YT 影片 {len(videos)} 支（總觀看 {total_views}、讚 {total_likes}、留言 {total_comments}、擷取真實留言 {len(comments)} 則）｜GitHub 近 7 天 {gh_rel['success']}/{gh_rel['checked']} 成功",
         flush=True,
     )
 
-    analysis_prompt = f"""你是台灣家庭理財科普頻道「fu日常 · 每日理財報」的成長顧問與合規數據主編。請根據過去一週的真實運行數據、YouTube《每日理財報》播放清單表現與留言回饋，以及內容體檢結果，執行 **PDCA 每週自我優化分析**。
+    analysis_prompt = f"""你是台灣 YouTube Shorts 成長總監與財經內容主編。請根據過去一週的真實數據、片長與標題歸因統計，執行**直擊流量痛點、拒絕空話**的 PDCA 每週優化分析。
 
 【最高合規與系統紅線（絕不可違反）】
 - 嚴禁建議報個股明牌、喊進喊出、推薦高槓桿或加密貨幣炒作，必須保留合規免責聲明。
-- 鎖定品牌「fu日常 · 每日理財報」、可愛小金豬／小金幣繪本風無印章、LINE 版型 B（180～220 字）與 30 秒 Shorts（120～180 字）。
-- 絕不編造觀看數字或留言；若本週尚無影片或留言為 0，誠實標註並改從內容體檢與選題策略提出具體優化。
+- 目前 Shorts 已升級為「v2 逐幕解鎖＋多場景＋18～23 秒（95～120 字）＋自然台灣主播原聲＋1/2 數字投票」。
+- **嚴禁在 `extra_writing_rules` 寫出系統無法執行的廢話口號**（例如「增加吸引力」「加入動畫或表格」「提升視覺效果」）；每一條都必須是 LLM 寫標題、選題、寫 0.1 秒鉤子或 1/2 投票時能直接照做的具體指令！
+- 絕不編造觀看數字或留言；若留言為 0，直指問題並優化 1/2 數字投票題型。
 
 【現有安全區規則（prompts/finance_pdca_overrides.json）】
 {json.dumps(current_overrides, ensure_ascii=False, indent=2)}
 
-【YouTube《每日理財報》Shorts 表現數據】
+【量化結構歸因統計（片長區間 & 標題公式 vs 平均觀看）】
+{json.dumps({"duration_buckets": dur_buckets, "title_patterns": title_pattern_stats}, ensure_ascii=False, indent=2)}
+
+【YouTube《fuDay理財報》Shorts 表現數據】
 {json.dumps(videos, ensure_ascii=False, indent=2)}
 
 【YouTube 真實觀眾留言（共 {len(comments)} 則）】
@@ -471,15 +496,15 @@ def main() -> None:
 
 嚴格只回傳一個純 JSON 物件（不要加 ```json 或額外文字）：
 {{
-  "report_markdown": "完整台灣繁體中文 PDCA 週報（約 650～950 字，使用 ### 小標：### 1. 本週 YouTube 與系統體檢總覽 ### 2. 表現歸因與內容品質分析 ### 3. 觀眾留言洞察與下週選題方向 ### 4. 下週具體 PDCA 調整與量化指標）",
-  "line_summary": "給頻道主的 LINE 精簡週報摘要（220～350 字，不用 Markdown 星號或井號，分段格式：\\n📊 本週總覽：...\\n🏆 表現亮點：...\\n💬 留言洞察：...\\n🛠️ 下週自動優化：...）",
+  "report_markdown": "完整台灣繁體中文 PDCA 週報（約 650～950 字，使用 ### 小標：### 1. 本週 YouTube 流量與系統體檢總覽 ### 2. 高低觀看結構歸因（對比片長區間、標題痛點與數字反差） ### 3. 觀眾留言與 1/2 投票轉化診斷 ### 4. 下週可執行的具體 PDCA 調整與量化指標）",
+  "line_summary": "精簡週報摘要（220～350 字，不用 Markdown 星號或井號）",
   "proposed_overrides": {{
-    "extra_writing_rules": ["2～5 條具體可執行寫作規則"],
-    "avoid_phrases": ["通脹", "市盈率", "股息率", "國債", "質量", "小貼士", "視頻", "點贊", "賬戶"],
+    "extra_writing_rules": ["2～4 條具體可執行寫作／標題／選題規則（禁寫空泛口號或視覺剪輯建議）"],
+    "avoid_phrases": ["通脹", "市盈率", "股息率", "國債", "質量", "小貼士", "視頻", "點贊", "賬戶", "合同", "溫和環境", "投資新選擇", "早安，這裡是"],
     "priority_topics_from_comments": ["若有觀眾點菜或高共鳴理財痛點填 1～3 個，否則空陣列"],
-    "preferred_hook_styles": ["1～3 條具體開場或結尾引導留言句型"],
-    "shorts_target_chars": {{"min": 135, "max": 155}},
-    "extra_rss_keywords": ["0～6 個強化抓文之中英理財關鍵字"]
+    "preferred_hook_styles": ["1～3 條 0.1 秒開頭痛點鉤子或結尾 1/2 數字投票句型"],
+    "shorts_target_chars": {{"min": 95, "max": 120}},
+    "extra_rss_keywords": ["0～8 個台灣家庭高共鳴理財關鍵字"]
   }}
 }}
 """
