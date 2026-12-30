@@ -29,6 +29,9 @@ except ImportError:
     requests = None  # type: ignore[assignment]
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from text_fit import calc_tip_font_size, calc_title_font_size  # noqa: E402
 
 WEEKDAY_STYLES: dict[int, dict[str, str]] = {
     0: {
@@ -245,6 +248,10 @@ def build_food_card_html(
     safe_unit = html.escape(unit) if unit else "高一核心單元"
     safe_title = html.escape(title)
     safe_tip = _format_highlighted_text(exam_tip)
+    title_font_px = calc_title_font_size(title, base_size=48)
+    tip_font_px = calc_tip_font_size(exam_tip, base_size=42)
+    max_b_len = max((len(re.sub(r"[【】]", "", b).strip()) for b in bullets[:3]), default=14)
+    bullet_font_px = 40 if max_b_len <= 18 else (36 if max_b_len <= 24 else 32)
 
     bullet_items_html = []
     for idx, b in enumerate(bullets[:3], start=1):
@@ -408,6 +415,7 @@ def build_food_card_html(
     .art-frame {{
       position: relative;
       z-index: 2;
+      flex-shrink: 0;
       width: 100%;
       height: 365px;
       border-radius: 34px;
@@ -434,11 +442,12 @@ def build_food_card_html(
       gap: 20px;
     }}
     .card-title {{
-      font-size: 48px;
+      font-size: {title_font_px}px;
       font-weight: 900;
       color: #241E1A;
       line-height: 1.24;
       text-align: center;
+      text-wrap: balance;
       padding-bottom: 14px;
       border-bottom: 3px dashed {style['accent_soft']};
     }}
@@ -468,7 +477,7 @@ def build_food_card_html(
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.10);
     }}
     .bullet-text {{
-      font-size: 40px;
+      font-size: {bullet_font_px}px;
       font-weight: 800;
       color: #241E1A;
       line-height: 1.34;
@@ -501,10 +510,11 @@ def build_food_card_html(
       letter-spacing: 2px;
     }}
     .action-main {{
-      font-size: 42px;
+      font-size: {tip_font_px}px;
       font-weight: 900;
       color: #241E1A;
       line-height: 1.28;
+      text-wrap: balance;
     }}
     .footer {{
       position: relative;

@@ -137,9 +137,19 @@ SEASON_MOODS = {
 }
 
 
+def visual_char_len(text: str) -> float:
+    """估算視覺全形字寬（全形中文字 1.0、半形英數符號 0.55），避免含百分比或 ETF 時誤判字級。"""
+    return sum(0.55 if ord(ch) < 128 else 1.0 for ch in (text or "").strip())
+
+
 def format_bullet_with_highlight(bullet: str) -> str:
-    """將【關鍵詞】轉換為柔和圓角膠囊高亮。"""
-    escaped = html.escape(bullet.replace("・", " · ").strip())
+    """將【關鍵詞】轉換為柔和圓角膠囊高亮，並清除多餘編號前綴。"""
+    cleaned = re.sub(
+        r"^(?:第\s*[1-3一二三]\s*[條點項]\s*[:：\-－、]?\s*|[1-3①②③][\.\、:：\)\s]+|[•・\-–—]\s*)",
+        "",
+        bullet.strip(),
+    )
+    escaped = html.escape(cleaned.replace("・", " · ").strip())
     return re.sub(r"【([^】]+)】", r'<span class="hl">\1</span>', escaped)
 
 
@@ -324,11 +334,20 @@ def build_finance_card_html(
 
     # 清除 header 前方可能已帶的 emoji，避免重複
     clean_header = re.sub(r"^[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\s]+", "", header).strip()
-    safe_header = html.escape(clean_header.replace("・", " · "))
-    safe_title = html.escape(title.replace("・", " · ").strip())
+    clean_title = title.replace("・", " · ").strip()
     # 自動清除底部行動條多餘【】括號
     clean_tip = re.sub(r"[【】]", "", action_tip).replace("・", " · ").strip()
+    safe_header = html.escape(clean_header.replace("・", " · "))
+    safe_title = html.escape(clean_title)
     safe_tip = html.escape(clean_tip)
+
+    # 依實際視覺字寬動態微調字級＋均衡換行，確保標題與重點絕不切字、不掉孤字、不壓扁插畫
+    t_vlen = visual_char_len(clean_title)
+    title_font_px = 50 if t_vlen <= 14.0 else (44 if t_vlen <= 16.5 else (39 if t_vlen <= 20.0 else 35))
+    max_b_vlen = max((visual_char_len(re.sub(r"[【】]", "", b)) for b in bullets[:3]), default=14.0)
+    bullet_font_px = 44 if max_b_vlen <= 16.5 else (38 if max_b_vlen <= 22.0 else 33)
+    tip_vlen = visual_char_len(clean_tip)
+    tip_font_px = 46 if tip_vlen <= 16.0 else (40 if tip_vlen <= 21.0 else 34)
 
     bullet_items_html = []
     for idx, b in enumerate(bullets[:3], start=1):
@@ -414,7 +433,7 @@ def build_finance_card_html(
     }}
 
     .art-frame {{
-      position: relative; z-index: 2;
+      position: relative; z-index: 2; flex-shrink: 0;
       width: 100%; height: 430px;
       border-radius: 38px; overflow: hidden;
       background: #FFF9EE;
@@ -435,8 +454,8 @@ def build_finance_card_html(
       display: flex; flex-direction: column; gap: 18px;
     }}
     .card-title {{
-      font-size: 50px; font-weight: 900; color: #241E1A;
-      line-height: 1.24; letter-spacing: 0.5px; text-align: center;
+      font-size: {title_font_px}px; font-weight: 900; color: #241E1A;
+      line-height: 1.24; letter-spacing: 0.5px; text-align: center; text-wrap: balance;
       padding-bottom: 12px; border-bottom: 3px dashed {style['accent_soft']};
     }}
     .bullets {{
@@ -453,7 +472,7 @@ def build_finance_card_html(
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.10);
     }}
     .bullet-text {{
-      font-size: 44px; font-weight: 800; color: #241E1A; line-height: 1.3;
+      font-size: {bullet_font_px}px; font-weight: 800; color: #241E1A; line-height: 1.3;
     }}
     .hl {{
       display: inline-block;
@@ -473,7 +492,7 @@ def build_finance_card_html(
       font-size: 29px; font-weight: 900; color: {style['accent']}; letter-spacing: 2px;
     }}
     .action-main {{
-      font-size: 46px; font-weight: 900; color: #241E1A; line-height: 1.26;
+      font-size: {tip_font_px}px; font-weight: 900; color: #241E1A; line-height: 1.26; text-wrap: balance;
     }}
 
     .footer {{

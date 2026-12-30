@@ -63,6 +63,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from render_finance_card import render_cute_finance_card  # noqa: E402
+from text_fit import clean_bullet_prefix, fit_complete_text  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "finance_skill.md"
 PDCA_OVERRIDES_PATH = ROOT_DIR / "prompts" / "finance_pdca_overrides.json"
@@ -749,8 +750,14 @@ def generate_daily_finance_article(
 """
     raw = call_free_text_llm(client, system_prompt, user_prompt, max_tokens=1400)
     data = _parse_json_object(raw)
-    title = normalize_taiwan_finance_zh(str(data.get("title") or (articles[0]["title"][:14] if articles else theme["category"])).strip())
-    title = re.sub(r"[*#`「」『』]", "", title)[:18]
+    title = normalize_taiwan_finance_zh(str(data.get("title") or (articles[0]["title"] if articles else theme["category"])).strip())
+    title = fit_complete_text(
+        title,
+        target_max=15,
+        hard_max=24,
+        kind_label="主標題",
+        rewrite_fn=lambda p: normalize_taiwan_finance_zh(call_free_text_llm(client, "", p, max_tokens=120)),
+    )
 
     finding = re.sub(r"^(?:🔍\s*)?新發現[：:]\s*", "", str(data.get("finding") or "").strip())
     why = re.sub(r"^(?:💡\s*)?為什麼[：:]\s*", "", str(data.get("why") or "").strip())
@@ -824,9 +831,9 @@ def extract_card_metadata(
 {{
   "title": "10～14 字以內順口吸睛的台灣繁中主標題（必須緊扣今天新聞主題，不可報個股明牌）",
   "bullets": [
-    "第 1 條【關鍵發現】（嚴格 12～17 字，一行唸完！必須精煉改寫、絕不照抄整段原文，用【】框出 1 個 2～5 字關鍵詞）",
-    "第 2 條【背後原因】（嚴格 12～17 字，一行唸完！用有動詞的自然台灣白話短句，用【】框出 1 個 2～5 字關鍵詞）",
-    "第 3 條【具體做法】（嚴格 12～17 字，一行唸完！一般台灣家庭做得到的小行動，用【】框出 1 個 2～5 字關鍵詞）"
+    "11～16 字以內自然台灣白話短句（寫關鍵發現，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第1條』）",
+    "11～16 字以內自然台灣白話短句（寫背後原因，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第2條』）",
+    "11～16 字以內自然台灣白話短句（寫一般台灣家庭做得到的小行動，用【】框出 1 個 2～5 字關鍵詞，前面不要寫『第3條』）"
   ],
   "action_tip": "11～15 字以內、緊扣今日主題的一句具體小行動（一行顯示最美觀，嚴禁加【】括號，不可照抄其他主題）",
   "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's finance topic, featuring an adorable chubby smiling golden piggy bank or glowing little gold coin sprite with cozy daily props (like a piggy jar, small ledger notebook, coffee mug, or magnifying glass). Strictly NO text, NO numbers, NO currency symbols."
@@ -843,25 +850,42 @@ def extract_card_metadata(
     try:
         raw = call_free_text_llm(client, "", prompt, max_tokens=900)
         data = _parse_json_object(raw)
-        bullets = [normalize_taiwan_finance_zh(str(b).strip()) for b in data.get("bullets", []) if str(b).strip()][:3]
-        raw_tip = normalize_taiwan_finance_zh(re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip())
-        raw_title = normalize_taiwan_finance_zh(str(data.get("title") or fallback_title).strip())
-        raw_title = re.sub(r"[*#`「」『』]", "", raw_title)[:18]
+        bullets = [
+            clean_bullet_prefix(normalize_taiwan_finance_zh(str(b).strip()))
+            for b in data.get("bullets", [])
+            if str(b).strip()
+        ][:3]
+        rewrite_cb = lambda p: normalize_taiwan_finance_zh(call_free_text_llm(client, "", p, max_tokens=120))
+        raw_tip = fit_complete_text(
+            normalize_taiwan_finance_zh(str(data.get("action_tip") or "").strip()),
+            target_max=18,
+            hard_max=28,
+            kind_label="今日小行動",
+            rewrite_fn=rewrite_cb,
+            strip_brackets=True,
+        )
+        raw_title = fit_complete_text(
+            normalize_taiwan_finance_zh(str(data.get("title") or fallback_title).strip()),
+            target_max=15,
+            hard_max=24,
+            kind_label="主標題",
+            rewrite_fn=rewrite_cb,
+        )
         return {
-            "title": raw_title or normalize_taiwan_finance_zh(fallback_title)[:18],
+            "title": raw_title or fit_complete_text(normalize_taiwan_finance_zh(fallback_title), target_max=15, hard_max=24),
             "bullets": bullets
             or [
                 "先看懂市場數據，幫荷包【避開盲點】",
                 "做好股債與預備金，【震盪也能安心】",
                 "每月固定紀律檢視，【穩穩累積複利】",
             ],
-            "action_tip": (raw_tip or "今晚花五分鐘檢視緊急預備金是否足夠半年")[:22],
+            "action_tip": raw_tip or "今晚花五分鐘檢視緊急預備金是否足夠半年",
             "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
         }
     except Exception as exc:
         print(f"⚠️ 提煉圖卡摘要失敗，改用預設欄位：{exc}", file=sys.stderr)
         return {
-            "title": normalize_taiwan_finance_zh(fallback_title)[:18],
+            "title": fit_complete_text(normalize_taiwan_finance_zh(fallback_title), target_max=15, hard_max=24),
             "bullets": [
                 "先看懂市場數據，幫荷包【避開盲點】",
                 "做好股債與預備金，【震盪也能安心】",

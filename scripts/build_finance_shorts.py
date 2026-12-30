@@ -48,6 +48,7 @@ from render_finance_card import (  # noqa: E402
     format_bullet_with_highlight,
 )
 from run_daily_finance import normalize_taiwan_finance_zh  # noqa: E402
+from text_fit import calc_tip_font_size, calc_title_font_size, trim_at_boundary_only  # noqa: E402
 
 LOCKED_EDGE_VOICE = os.getenv("FU_FINANCE_EDGE_VOICE", "zh-TW-HsiaoChenNeural")
 LOCKED_EDGE_PITCH = os.getenv("FU_FINANCE_EDGE_PITCH", "+42Hz")
@@ -66,19 +67,19 @@ def build_default_beats(payload: dict[str, Any]) -> list[dict[str, str]]:
     action_tip = re.sub(r"[【】]", "", str(meta.get("action_tip") or "今天花五分鐘檢視家庭備用金")).strip()
     return [
         {
-            "subtitle": f"早安！每日理財報：{title[:12]}",
+            "subtitle": trim_at_boundary_only(title, 20),
             "speech": f"早安，這裡是福日常每日理財報！你知道嗎？今天要跟家人聊聊{title}，幫大家守住辛苦錢喔！",
         },
         {
-            "subtitle": f"重點①：{bullets[0][:14]}",
+            "subtitle": trim_at_boundary_only(bullets[0], 22),
             "speech": f"第一個關鍵發現，{bullets[0]}，先看懂背後的真實數字，才不會跟著市場消息瞎緊張。",
         },
         {
-            "subtitle": f"重點②：{bullets[1][:14]}",
+            "subtitle": trim_at_boundary_only(bullets[1], 22),
             "speech": f"那為什麼會這樣呢？因為{bullets[1]}，就像出門先看天氣帶雨傘，提早準備最安心。",
         },
         {
-            "subtitle": f"今日小行動：{action_tip[:14]}",
+            "subtitle": trim_at_boundary_only(action_tip, 22),
             "speech": f"所以記得{bullets[2]}。今天的小行動就是，{action_tip}！你平時都怎麼規劃呢？留言告訴我們喔！",
         },
     ]
@@ -169,7 +170,7 @@ LINE 版型 B 早安報：
             for idx, item in enumerate(parsed):
                 sub = normalize_taiwan_finance_zh(str(item.get("subtitle") or defaults[idx]["subtitle"]).strip())
                 sp = normalize_taiwan_finance_zh(str(item.get("speech") or defaults[idx]["speech"]).strip())
-                sub = re.sub(r"[【】*#]", "", sub)[:20]
+                sub = trim_at_boundary_only(re.sub(r"[【】*#]", "", sub), 24)
                 if len(sp) >= 16:
                     cleaned.append({"subtitle": sub, "speech": sp})
             if len(cleaned) == 4:
@@ -293,6 +294,11 @@ def build_shorts_ui_html(
     clean_header = re.sub(r"^[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\s]+", "", header).strip()
     safe_header = html.escape(clean_header.replace("・", " · "))
     safe_title = html.escape(title.replace("・", " · ").strip())
+    title_fs = calc_title_font_size(title, base_size=50)
+    tip_fs = calc_tip_font_size(action_tip, base_size=44)
+    max_b_len = max((len(re.sub(r"[【】]", "", b).strip()) for b in bullets[:3]), default=14)
+    bullet_fs = 42 if max_b_len <= 17 else (37 if max_b_len <= 23 else 32)
+    sub_fs = calc_tip_font_size(subtitle_text, base_size=46)
     safe_tip = html.escape(re.sub(r"[【】]", "", action_tip).replace("・", " · ").strip())
     safe_sub = html.escape(subtitle_text.strip())
 
@@ -352,18 +358,18 @@ def build_shorts_ui_html(
       padding: 13px 30px; border-radius: 999px; font-size: 31px; font-weight: 800; letter-spacing: 1px;
     }}
     .art-slot {{
-      position: relative; z-index: 2; width: 976px; height: 612px; margin: 22px auto 22px;
+      position: relative; z-index: 2; flex-shrink: 0; width: 976px; height: 612px; margin: 22px auto 22px;
       border-radius: 42px; background: #FFF9EE; border: 6px solid rgba(255,255,255,0.96);
       box-shadow: 0 20px 46px rgba(105,82,54,0.13);
     }}
     .info-card {{
       position: relative; z-index: 2; background: rgba(255,255,255,0.96); border-radius: 40px;
-      padding: 34px 36px 30px; box-shadow: 0 16px 36px rgba(105,82,54,0.09);
-      display: flex; flex-direction: column; gap: 18px;
+      padding: 32px 36px 28px; box-shadow: 0 16px 36px rgba(105,82,54,0.09);
+      display: flex; flex-direction: column; gap: 16px;
     }}
     .card-title {{
-      font-size: 50px; font-weight: 900; color: #241E1A; line-height: 1.24; text-align: center;
-      padding-bottom: 14px; border-bottom: 3px dashed {style['accent_soft']};
+      font-size: {title_fs}px; font-weight: 900; color: #241E1A; line-height: 1.24; text-align: center;
+      text-wrap: balance; padding-bottom: 14px; border-bottom: 3px dashed {style['accent_soft']};
     }}
     .bullets {{ display: flex; flex-direction: column; gap: 12px; }}
     .bullet-row {{ display: flex; align-items: center; gap: 18px; padding: 12px 16px; border-radius: 24px; border: 3px solid transparent; }}
@@ -373,7 +379,7 @@ def build_shorts_ui_html(
       flex-shrink: 0; width: 58px; height: 58px; border-radius: 50%; background: {style['accent']}; color: #FFFFFF;
       font-size: 32px; font-weight: 900; display: flex; align-items: center; justify-content: center;
     }}
-    .bullet-text {{ font-size: 43px; font-weight: 800; color: #241E1A; line-height: 1.3; }}
+    .bullet-text {{ font-size: {bullet_fs}px; font-weight: 800; color: #241E1A; line-height: 1.3; }}
     .hl {{
       display: inline-block; background: {style['highlight_bg']}; color: {style['highlight_text']};
       padding: 2px 12px; border-radius: 14px; font-weight: 900; margin: 0 2px;
@@ -384,11 +390,11 @@ def build_shorts_ui_html(
     }}
     .action-bar.active {{ border-color: {style['accent']}; box-shadow: 0 10px 24px rgba(180,120,60,0.22); }}
     .action-label {{ font-size: 28px; font-weight: 900; color: {style['accent']}; letter-spacing: 2px; }}
-    .action-main {{ font-size: 44px; font-weight: 900; color: #241E1A; line-height: 1.26; }}
+    .action-main {{ font-size: {tip_fs}px; font-weight: 900; color: #241E1A; line-height: 1.26; text-wrap: balance; }}
     .subtitle-pill {{
-      position: relative; z-index: 2; margin-top: 22px; background: rgba(42,34,28,0.92); color: #FFFDF8;
-      border-radius: 30px; padding: 24px 32px; text-align: center; font-size: 46px; font-weight: 900;
-      letter-spacing: 1px; line-height: 1.32; box-shadow: 0 14px 30px rgba(42,34,28,0.22);
+      position: relative; z-index: 2; margin-top: 20px; background: rgba(42,34,28,0.92); color: #FFFDF8;
+      border-radius: 30px; padding: 22px 30px; text-align: center; font-size: {sub_fs}px; font-weight: 900;
+      letter-spacing: 1px; line-height: 1.32; text-wrap: balance; box-shadow: 0 14px 30px rgba(42,34,28,0.22);
     }}
     .footer {{
       position: relative; z-index: 2; margin-top: auto; text-align: center;

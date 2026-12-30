@@ -45,6 +45,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from render_junior_card import render_junior_study_card  # noqa: E402
+from text_fit import clean_bullet_prefix, fit_complete_text  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "junior_study_skill.md"
 HISTORY_PATH = ROOT_DIR / "data" / "junior_history.json"
@@ -437,8 +438,8 @@ def generate_junior_study_content(
 
 請只圍繞上述單一主題撰寫，並嚴格回傳單一合法 JSON 物件（字串內換行請用 \\n 表示，不要任何多餘前言或 Markdown 圍欄）：
 {{
-  "title": "10～16字具體吸睛的繁體中文標題，點出核心考點，不加引號或日期",
-  "unit": "國一對應單元簡稱，6～14字（例：七上公民・性別平權）",
+  "title": "8～14字精煉完整、具體吸睛的繁體中文標題（嚴格不可超過 15 字，確保一行完整顯示不截斷，不加引號或日期）",
+  "unit": "國一對應單元簡稱，6～12字（例：七上公民・性別平權）",
   "hook": "破題生活情境或疑問句，22～38字，讓國一生一眼有感",
   "core_principle": "核心觀念白話解說，45～70字，嚴格依據事實錨點，講透段考關鍵",
   "concept_comparison": "緊扣今日單一主題的易混淆觀念對照，25～48字（清楚列出 A vs. B 核心差異）",
@@ -450,7 +451,7 @@ def generate_junior_study_content(
     "第2條圖卡重點，14～22字，用【關鍵詞】標記關鍵規則或判別方式",
     "第3條圖卡重點，14～22字，用【關鍵詞】標記段考易錯陷阱或對照"
   ],
-  "card_tip": "圖卡底部段考必背口訣，14～22字（不要帶【】符號）",
+  "card_tip": "圖卡底部段考必背口訣，12～18字以內完整短句（嚴格不可超過 18 字、不要帶【】符號）",
   "scene_prompt": "Pure English only! A cheerful pastel picture-book junior high study scene matching today's subject topic, strictly no text or letters",
   "obsidian_deep_dive": "280～420字台灣繁體中文 Markdown 完整筆記（換行請用 \\n），包含三個小節：### 📖 課本核心整理、### ⚖️ 易混淆觀念對照、### 📝 國一段考／會考模擬精練（附 2 題簡短選擇或是非題與詳解）"
 }}
@@ -458,12 +459,20 @@ def generate_junior_study_content(
     raw = call_free_text_llm(system_prompt, user_prompt)
     data = _parse_json_object(raw)
 
-    title = normalize_taiwan_zh(re.sub(r"[「」『』《》【】\n\r]", "", str(data.get("title") or "")).strip())[:18]
+    rewrite_cb = lambda p: normalize_taiwan_zh(call_free_text_llm("", p))
+    title = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("title") or "").strip()),
+        target_max=15,
+        hard_max=24,
+        kind_label="主標題",
+        rewrite_fn=rewrite_cb,
+        strip_brackets=True,
+    )
     if not title:
         title = f"國一{theme['category']}必考重點"
 
     bullets = [
-        normalize_taiwan_zh(str(b).strip())
+        clean_bullet_prefix(normalize_taiwan_zh(str(b).strip()))
         for b in (data.get("card_bullets") or [])
         if str(b).strip()
     ][:3]
@@ -478,9 +487,25 @@ def generate_junior_study_content(
     if not raw_scene or re.search(r"[\u4e00-\u9fff]", raw_scene):
         raw_scene = theme["default_scene"]
 
+    unit_text = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("unit") or f"國一・{theme['category']}").strip()),
+        target_max=14,
+        hard_max=20,
+        kind_label="單元簡稱",
+        strip_brackets=True,
+    ) or f"國一・{theme['category']}"
+    card_tip_text = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("card_tip") or "").strip()),
+        target_max=18,
+        hard_max=28,
+        kind_label="段考必背口訣",
+        rewrite_fn=rewrite_cb,
+        strip_brackets=True,
+    ) or "每天 1 分鐘釐清易錯點，段考輕鬆拿高分"
+
     return {
         "title": title,
-        "unit": normalize_taiwan_zh(str(data.get("unit") or f"國一・{theme['category']}").strip())[:16],
+        "unit": unit_text,
         "hook": normalize_taiwan_zh(str(data.get("hook") or "").strip()),
         "core_principle": normalize_taiwan_zh(str(data.get("core_principle") or "").strip()),
         "concept_comparison": normalize_taiwan_zh(str(data.get("concept_comparison") or "").strip()),
@@ -488,8 +513,7 @@ def generate_junior_study_content(
         "quiz_answer": normalize_taiwan_zh(str(data.get("quiz_answer") or "").strip()),
         "quiz_explanation": normalize_taiwan_zh(str(data.get("quiz_explanation") or "").strip()),
         "card_bullets": bullets,
-        "card_tip": normalize_taiwan_zh(re.sub(r"[【】]", "", str(data.get("card_tip") or "")).strip())[:24]
-        or "每天 1 分鐘釐清易錯點，段考輕鬆拿高分",
+        "card_tip": card_tip_text,
         "scene_prompt": raw_scene,
         "obsidian_deep_dive": normalize_taiwan_zh(str(data.get("obsidian_deep_dive") or "").strip()),
     }

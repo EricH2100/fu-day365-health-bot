@@ -11,7 +11,7 @@
   2. Cloudflare Workers AI Flux + Playwright -> 雲端渲染 1080x1440 (3:4) 知識圖卡 PNG
   3. LINE Messaging API -> 單次請求發送 [3:4 知識圖卡 + 精簡黃金三段文案] 給指定對象（LINE_TARGET_ID）
   4. 歸檔至 food_archive/YYYY-MM-DD.json 與 food_cards/YYYY-MM-DD.png，供 Mac 本機靜默同步回
-     Obsidian（100學習/170 食品加工每日小知識）與桌面（短片/食品加工小知識），且無暫存殘留。
+     Obsidian（100學習/170 食品加工每日小知識）與桌面（短片/fu日常/食品加工小知識），且無暫存殘留。
 """
 
 from __future__ import annotations
@@ -63,6 +63,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from render_food_card import render_food_study_card  # noqa: E402
+from text_fit import clean_bullet_prefix, fit_complete_text  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "food_study_skill.md"
 HISTORY_PATH = ROOT_DIR / "data" / "food_history.json"
@@ -475,8 +476,8 @@ def generate_food_study_content(
 
 請只圍繞上述單一主題撰寫，並嚴格回傳單一合法 JSON 物件（字串內換行請用 \\n 表示，不要任何多餘前言或 Markdown 圍欄）：
 {{
-  "title": "10～16字具體吸睛的繁體中文標題，點出單一食物或現象，不加引號或日期",
-  "unit": "高一對應單元簡稱，8～14字",
+  "title": "8～14字精煉完整、具體吸睛的繁體中文標題（嚴格不可超過 15 字，確保一行完整顯示不截斷，不加引號或日期）",
+  "unit": "高一對應單元簡稱，6～12字",
   "hook": "破題生活現象，22～38字，用貼近日常的疑問句勾起高中生好奇心",
   "core_principle": "核心原理白話解說，45～70字，嚴格依據課本事實錨點，必含正確專有名詞與關鍵機制/數值",
   "concept_comparison": "緊扣今日單一主題的易混淆觀念對照，25～48字（用「A vs. B」清楚比較兩者核心差異）",
@@ -488,7 +489,7 @@ def generate_food_study_content(
     "第2條圖卡重點，14～22字，用【關鍵詞】標記關鍵機制或溫度/數值",
     "第3條圖卡重點，14～22字，用【關鍵詞】標記易混淆觀念對照或考點"
   ],
-  "card_tip": "圖卡底部考點速記口訣，14～22字（不要帶【】符號）",
+  "card_tip": "圖卡底部考點速記口訣，12～18字以內完整短句（嚴格不可超過 18 字、不要帶【】符號）",
   "scene_prompt": "Pure English only! A cozy pastel picture-book food science illustration scene matching today's food topic, strictly no text or letters",
   "obsidian_deep_dive": "280～420字台灣繁體中文 Markdown 完整筆記（換行請用 \\n），包含三個小節：### 📖 課本學理延伸、### ⚖️ 易混淆觀念對照、### 📝 高一／丙級常見考題精練（附 2 題簡短選擇或是非題與詳解）"
 }}
@@ -496,12 +497,20 @@ def generate_food_study_content(
     raw = call_free_text_llm(client, system_prompt, user_prompt)
     data = _parse_json_object(raw)
 
-    title = normalize_taiwan_zh(re.sub(r"[「」『』《》【】\n\r]", "", str(data.get("title") or "")).strip())[:18]
+    rewrite_cb = lambda p: normalize_taiwan_zh(call_free_text_llm(client, "", p))
+    title = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("title") or "").strip()),
+        target_max=15,
+        hard_max=24,
+        kind_label="主標題",
+        rewrite_fn=rewrite_cb,
+        strip_brackets=True,
+    )
     if not title:
         title = f"{theme['category']}必懂小知識"
 
     bullets = [
-        normalize_taiwan_zh(str(b).strip())
+        clean_bullet_prefix(normalize_taiwan_zh(str(b).strip()))
         for b in (data.get("card_bullets") or [])
         if str(b).strip()
     ][:3]
@@ -516,9 +525,25 @@ def generate_food_study_content(
     if not raw_scene or re.search(r"[\u4e00-\u9fff]", raw_scene):
         raw_scene = theme["default_scene"]
 
+    unit_text = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("unit") or theme["category"]).strip()),
+        target_max=14,
+        hard_max=20,
+        kind_label="單元簡稱",
+        strip_brackets=True,
+    ) or theme["category"]
+    card_tip_text = fit_complete_text(
+        normalize_taiwan_zh(str(data.get("card_tip") or "").strip()),
+        target_max=18,
+        hard_max=28,
+        kind_label="考點速記口訣",
+        rewrite_fn=rewrite_cb,
+        strip_brackets=True,
+    ) or "每天掌握一個核心觀念，輕鬆應對期中考"
+
     return {
         "title": title,
-        "unit": normalize_taiwan_zh(str(data.get("unit") or theme["category"]).strip())[:16],
+        "unit": unit_text,
         "hook": normalize_taiwan_zh(str(data.get("hook") or "").strip()),
         "core_principle": normalize_taiwan_zh(str(data.get("core_principle") or "").strip()),
         "concept_comparison": normalize_taiwan_zh(str(data.get("concept_comparison") or "").strip()),
@@ -526,8 +551,7 @@ def generate_food_study_content(
         "quiz_answer": normalize_taiwan_zh(str(data.get("quiz_answer") or "").strip()),
         "quiz_explanation": normalize_taiwan_zh(str(data.get("quiz_explanation") or "").strip()),
         "card_bullets": bullets,
-        "card_tip": normalize_taiwan_zh(re.sub(r"[【】]", "", str(data.get("card_tip") or "")).strip())[:24]
-        or "每天掌握一個核心觀念，輕鬆應對期中考",
+        "card_tip": card_tip_text,
         "scene_prompt": raw_scene,
         "obsidian_deep_dive": normalize_taiwan_zh(str(data.get("obsidian_deep_dive") or "").strip()),
     }
