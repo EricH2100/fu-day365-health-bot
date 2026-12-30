@@ -129,8 +129,30 @@ def build_default_script(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def generate_cloud_narration_script(payload: dict[str, Any]) -> dict[str, Any]:
-    """使用 Cloudflare 免費 70B 產出 18～23 秒高完播 4 幕理財短片腳本（95～120 字）＋多場景分鏡提示＋1/2 投票 CTA。"""
+    """優先零算力直讀整包 payload['shorts_script']；僅在舊檔缺少腳本時才呼叫雲端模型補生。"""
     defaults = build_default_script(payload)
+    embedded = payload.get("shorts_script")
+    if isinstance(embedded, dict) and isinstance(embedded.get("beats"), list) and len(embedded["beats"]) == 4:
+        beats_ok = []
+        for idx, item in enumerate(embedded["beats"]):
+            if not isinstance(item, dict):
+                continue
+            sub = normalize_taiwan_finance_zh(str(item.get("subtitle") or defaults["beats"][idx]["subtitle"]).strip())
+            sp = normalize_taiwan_finance_zh(str(item.get("speech") or defaults["beats"][idx]["speech"]).strip())
+            if idx == 0:
+                sp = strip_banned_opening(sp)
+            if len(sp) >= 10:
+                beats_ok.append({"subtitle": trim_at_boundary_only(re.sub(r"[【】*#]", "", sub), 20), "speech": sp})
+        if len(beats_ok) == 4:
+            total_chars = sum(len(x["speech"]) for x in beats_ok)
+            print(f"♻️ 零算力直讀整包 4 幕 Shorts 腳本（共 {total_chars} 字，省下 1 次 70B 呼叫）！", flush=True)
+            return {
+                "hook_badge": str(embedded.get("hook_badge") or defaults["hook_badge"]).strip(),
+                "poll_cta": str(embedded.get("poll_cta") or defaults["poll_cta"]).strip(),
+                "scene_prompts": list(embedded.get("scene_prompts") or []),
+                "beats": beats_ok,
+            }
+
     acc = os.getenv("CF_ACCOUNT_ID", "").strip()
     tok = os.getenv("CF_API_TOKEN", "").strip()
     if not acc or not tok:

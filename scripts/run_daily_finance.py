@@ -81,6 +81,7 @@ FOOTER_LINE = "💛 fu日常 · 每日理財報 · 陪家人一起安心累積�
 
 TEXT_MODEL = "gemini-4-hydrogen"
 CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CF_LIGHT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 
@@ -592,13 +593,18 @@ def fetch_finance_candidates(
     return selected
 
 
-def call_cloudflare_free_llm(system_instruction: str, user_prompt: str, max_tokens: int = 1600) -> str:
+def call_cloudflare_free_llm(
+    system_instruction: str,
+    user_prompt: str,
+    max_tokens: int = 1600,
+    model: str = CF_TEXT_MODEL,
+) -> str:
     account_id = os.getenv("CF_ACCOUNT_ID", "").strip()
     api_token = os.getenv("CF_API_TOKEN", "").strip()
     if not account_id or not api_token:
         raise RuntimeError("未設定 CF_ACCOUNT_ID / CF_API_TOKEN。")
 
-    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_TEXT_MODEL}"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
     headers = {
         "Authorization": f"Bearer {api_token}",
         "Content-Type": "application/json",
@@ -608,7 +614,7 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str, max_toke
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
 
-    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": max_tokens}, timeout=65)
+    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": max_tokens}, timeout=75)
     resp.raise_for_status()
     result = resp.json().get("result", {})
     if isinstance(result, dict):
@@ -623,15 +629,18 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str, max_toke
 
 
 def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str, max_tokens: int = 1600) -> str:
-    """預設優先 Cloudflare Workers AI 免費 70B；異常自動回退 Gemini。"""
+    """預設優先 Cloudflare Workers AI 免費 70B（必要時自動嘗試輕量 8B，全帳號配額耗盡時秒跳）；異常回退 Gemini。"""
     cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
     cf_err: Exception | None = None
     if cf_ready:
-        try:
-            return call_cloudflare_free_llm(system_instruction, user_prompt, max_tokens=max_tokens)
-        except Exception as exc:
-            cf_err = exc
-            print(f"⚠️ Cloudflare 免費 70B 暫時不可用，自動回退 Gemini：{exc}", file=sys.stderr)
+        for cf_model in (CF_TEXT_MODEL, CF_LIGHT_MODEL):
+            try:
+                return call_cloudflare_free_llm(system_instruction, user_prompt, max_tokens=max_tokens, model=cf_model)
+            except Exception as exc:
+                cf_err = exc
+                print(f"⚠️ Cloudflare 模型 {cf_model} 暫時不可用：{exc}", file=sys.stderr)
+                if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
+                    break
 
     if client is not None:
         kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
@@ -756,7 +765,7 @@ def generate_daily_finance_article(
         target_max=15,
         hard_max=24,
         kind_label="主標題",
-        rewrite_fn=lambda p: normalize_taiwan_finance_zh(call_free_text_llm(client, "", p, max_tokens=120)),
+        strip_brackets=True,
     )
 
     finding = re.sub(r"^(?:🔍\s*)?新發現[：:]\s*", "", str(data.get("finding") or "").strip())
@@ -855,13 +864,11 @@ def extract_card_metadata(
             for b in data.get("bullets", [])
             if str(b).strip()
         ][:3]
-        rewrite_cb = lambda p: normalize_taiwan_finance_zh(call_free_text_llm(client, "", p, max_tokens=120))
         raw_tip = fit_complete_text(
             normalize_taiwan_finance_zh(str(data.get("action_tip") or "").strip()),
             target_max=18,
             hard_max=28,
             kind_label="今日小行動",
-            rewrite_fn=rewrite_cb,
             strip_brackets=True,
         )
         raw_title = fit_complete_text(
@@ -869,7 +876,7 @@ def extract_card_metadata(
             target_max=15,
             hard_max=24,
             kind_label="主標題",
-            rewrite_fn=rewrite_cb,
+            strip_brackets=True,
         )
         return {
             "title": raw_title or fit_complete_text(normalize_taiwan_finance_zh(fallback_title), target_max=15, hard_max=24),
@@ -894,6 +901,204 @@ def extract_card_metadata(
             "action_tip": "今晚花五分鐘檢視緊急預備金是否足夠半年",
             "scene_prompt": theme["default_scene"],
         }
+
+
+def _strip_shorts_greeting(speech: str) -> str:
+    s = (speech or "").strip()
+    for _ in range(3):
+        prev = s
+        for pat in (
+            r"^(?:哈囉|嗨|早安|大家好|各位家人|各位朋友)[！!，,、。\s]*",
+            r"^(?:這裡是|歡迎來到|歡迎收看)[^！？。，,]{0,18}[！!，,、。\s]*",
+            r"^(?:福日常|fu日常|每日理財報)[·・\s]*[^！？。，,]{0,10}[！!，,、。\s]*",
+        ):
+            s = re.sub(pat, "", s, flags=re.IGNORECASE).strip()
+        if s == prev:
+            break
+    return s or speech.strip()
+
+
+def generate_daily_finance_bundle(
+    client: Any,
+    now_tw: datetime,
+    theme: dict[str, Any],
+    recent_topics: str,
+    articles: list[dict[str, Any]],
+    market_ctx: dict[str, Any],
+) -> tuple[str, str, str, dict[str, Any], dict[str, Any]]:
+    """單次 LLM 整包生成（節省 75% Cloudflare Neurons）：
+    一次回傳 LINE 版型 B 早安報、Obsidian 深讀版、3:4 圖卡摘要與 v2 高完播 Shorts 4 幕腳本。
+    """
+    system_prompt = PROMPT_PATH.read_text(encoding="utf-8") if PROMPT_PATH.exists() else ""
+    overrides = load_pdca_overrides()
+    extra_rules = overrides.get("extra_writing_rules") or []
+    avoid_phrases = overrides.get("avoid_phrases") or []
+    priority_topics = overrides.get("priority_topics_from_comments") or []
+    hook_styles = overrides.get("preferred_hook_styles") or []
+    char_cfg = overrides.get("shorts_target_chars") or {}
+    min_chars = max(85, min(115, int(char_cfg.get("min", 95))))
+    max_chars = max(min_chars + 15, min(135, int(char_cfg.get("max", 120))))
+
+    pdca_note = ""
+    if extra_rules:
+        pdca_note += "\n【每週 PDCA 寫作規則】：\n" + "\n".join(f"- {r}" for r in extra_rules[:5])
+    if hook_styles:
+        pdca_note += "\n【Shorts 開頭與互動規則】：\n" + "\n".join(f"- {h}" for h in hook_styles[:3])
+    if priority_topics:
+        pdca_note += "\n【觀眾點菜方向】：\n" + "\n".join(f"- {t}" for t in priority_topics[:3])
+    if avoid_phrases:
+        pdca_note += "\n【嚴格禁用詞】：" + "、".join(str(p) for p in avoid_phrases[:14])
+
+    date_label = f"{now_tw.year}年{now_tw.month}月{now_tw.day}日"
+    refs_context = build_refs_context(articles, market_ctx)
+
+    user_prompt = f"""今天日期：{date_label}（{WEEKDAY_NAMES[now_tw.weekday()]}）
+今日輪換主題：{theme['tag']}
+主題焦點：{theme['focus']}{pdca_note}
+
+近期 30 天已用過主題（避開撞題）：
+{recent_topics[:800]}
+
+今日真實財經參考資料（務必鎖定【主選核心素材】單題深挖，絕不報個股明牌、不碰高槓桿，100% 道地台灣財經白話；升息＝定存利息變多且房貸月付變重，1 碼＝0.25%、半碼＝0.125%）：
+{refs_context[:3600]}
+
+請嚴格只回傳一個純 JSON 物件（不要加 ```json 或額外文字，禁止 Markdown 星號或井號），一次產出全部欄位：
+{{
+  "title": "嚴格 9～14 字以內、帶荷包痛點／具體數字／反差問句的台灣白話標題（禁新聞腔如『溫和環境』『投資新選擇』）",
+  "finding": "60～80 字，鎖定主選素材寫出具體數字或反常識亮點（不要寫『🔍 新發現：』前綴）",
+  "why": "45～65 字，用生活比喻白話講清楚背後財務邏輯（不要寫『💡 為什麼：』前綴）",
+  "action": "55～75 字，給出 1～2 個台灣家庭與長輩做得到、可量化的檢查步驟或小行動（緊扣今日主題，不要寫『✅ 這樣做：』前綴）",
+  "deep_dive_background": "100～135 字，交代來源機構、具體數據、回測或官方指標背景",
+  "deep_dive_mechanism": "100～135 字，用台灣家庭秒懂的生活比喻拆解金融邏輯或心理陷阱",
+  "deep_dive_safety": "105～140 字，點出常見誤區、防詐或風控檢核步驟",
+  "bullets": [
+    "11～16 字以內台灣白話短句（關鍵發現，用【】框 1 個 2～5 字關鍵詞，禁寫『第1條』）",
+    "11～16 字以內台灣白話短句（背後原因，用【】框 1 個 2～5 字關鍵詞，禁寫『第2條』）",
+    "11～16 字以內台灣白話短句（具體小行動，用【】框 1 個 2～5 字關鍵詞，禁寫『第3條』）"
+  ],
+  "action_tip": "10～16 字以內緊扣今日主題的一句具體小行動（嚴禁加【】括號）",
+  "scene_prompt": "One cheerful English sentence describing a cute warm Japanese picture-book illustration matching today's finance topic, featuring a chubby smiling golden piggy bank or glowing gold coin sprite with cozy daily props. Strictly NO text, NO numbers, NO currency symbols.",
+  "shorts_hook_badge": "4～8 字頂部衝擊標籤（帶 1 個 emoji 與數字／痛點，例：⚡ 4% 提領紅線）",
+  "shorts_poll_cta": "12～18 字二選一留言投票條（例：💬 留言打 1 定存｜打 2 ETF）",
+  "shorts_beats": [
+    {{"subtitle": "10～15字痛點鉤子大字幕", "speech": "第1幕（20～28字）：第0.1秒直接拋痛點數字或荷包問句，嚴禁說早安或品牌名"}},
+    {{"subtitle": "10～15字數據亮點大字幕", "speech": "第2幕（24～32字）：揭露真實數據細節或常見盲點（不重複上幕數字）"}},
+    {{"subtitle": "10～15字白話比喻大字幕", "speech": "第3幕（24～32字）：用一句台灣人秒懂的生活比喻講清原理"}},
+    {{"subtitle": "10～15字行動與投票大字幕", "speech": "第4幕（24～32字）：給出1個具體小行動＋1秒二選一數字投票（留言打1或2）"}}
+  ]
+}}
+
+提醒：shorts_beats 4 段 speech 合計嚴格控制在 {min_chars}～{max_chars} 字（約 18～23 秒），且絕不跨段重複數字。
+"""
+    raw = call_free_text_llm(client, system_prompt, user_prompt, max_tokens=2100)
+    data = _parse_json_object(raw)
+
+    finding = re.sub(r"^(?:🔍\s*)?新發現[：:]\s*", "", str(data.get("finding") or "").strip())
+    why = re.sub(r"^(?:💡\s*)?為什麼[：:]\s*", "", str(data.get("why") or "").strip())
+    action = re.sub(r"^(?:✅\s*)?這樣做[：:]\s*", "", str(data.get("action") or "").strip())
+    if not (finding and why and action):
+        raise ValueError("單次整包 JSON 缺少 finding/why/action")
+
+    finding = normalize_taiwan_finance_zh(re.sub(r"[*#`\n]+", " ", finding).strip())
+    why = normalize_taiwan_finance_zh(re.sub(r"[*#`\n]+", " ", why).strip())
+    action = normalize_taiwan_finance_zh(re.sub(r"[*#`\n]+", " ", action).strip())
+    article_text = (
+        f"{DISCLAIMER_LINE}\n\n"
+        f"早安！這裡是 {BRAND_NAME} ☀️\n"
+        f"今天是 {date_label}\n\n"
+        f"🔍 新發現：{finding}\n"
+        f"💡 為什麼：{why}\n"
+        f"✅ 這樣做：{action}\n\n"
+        f"{FOOTER_LINE}"
+    )
+
+    bg = normalize_taiwan_finance_zh(str(data.get("deep_dive_background") or "").strip())
+    mech = normalize_taiwan_finance_zh(str(data.get("deep_dive_mechanism") or "").strip())
+    safe = normalize_taiwan_finance_zh(str(data.get("deep_dive_safety") or "").strip())
+    deep_parts = []
+    if bg:
+        deep_parts.append(f"### 📖 數據背景與趨勢觀察\n{bg}")
+    if mech:
+        deep_parts.append(f"### 🔬 理財原理白話解說\n{mech}")
+    if safe:
+        deep_parts.append(f"### 🛡️ 風險控管與防坑提醒\n{safe}")
+    deep_dive_text = "\n\n".join(deep_parts)
+
+    fallback_t = articles[0]["title"] if articles else theme["category"]
+    title = fit_complete_text(
+        normalize_taiwan_finance_zh(str(data.get("title") or fallback_t).strip()),
+        target_max=15,
+        hard_max=24,
+        kind_label="主標題",
+        strip_brackets=True,
+    ) or theme["category"]
+
+    bullets = [
+        clean_bullet_prefix(normalize_taiwan_finance_zh(str(b).strip()))
+        for b in (data.get("bullets") or [])
+        if str(b).strip()
+    ][:3]
+    if len(bullets) < 3:
+        bullets = [
+            "先看懂市場數據，幫荷包【避開盲點】",
+            "做好股債與預備金，【震盪也能安心】",
+            "每月固定紀律檢視，【穩穩累積複利】",
+        ]
+
+    action_tip = fit_complete_text(
+        normalize_taiwan_finance_zh(str(data.get("action_tip") or "").strip()),
+        target_max=18,
+        hard_max=28,
+        kind_label="今日小行動",
+        strip_brackets=True,
+    ) or "今晚花五分鐘檢視緊急預備金是否足夠半年"
+
+    raw_scene = str(data.get("scene_prompt") or "").strip()
+    if not raw_scene or re.search(r"[\u4e00-\u9fff]", raw_scene):
+        raw_scene = theme["default_scene"]
+
+    card_meta = {
+        "title": title,
+        "bullets": bullets,
+        "action_tip": action_tip,
+        "scene_prompt": raw_scene,
+    }
+
+    shorts_script: dict[str, Any] = {}
+    raw_beats = data.get("shorts_beats")
+    if isinstance(raw_beats, list) and len(raw_beats) == 4:
+        cleaned_beats = []
+        for idx, item in enumerate(raw_beats):
+            if not isinstance(item, dict):
+                continue
+            sub = normalize_taiwan_finance_zh(str(item.get("subtitle") or "").strip())
+            sp = normalize_taiwan_finance_zh(str(item.get("speech") or "").strip())
+            if idx == 0:
+                sp = _strip_shorts_greeting(sp)
+            sub = fit_complete_text(re.sub(r"[【】*#]", "", sub), target_max=18, hard_max=22, kind_label="短片字幕")
+            if len(sp) >= 10:
+                cleaned_beats.append({"subtitle": sub or title, "speech": sp})
+        if len(cleaned_beats) == 4:
+            hook_badge = fit_complete_text(
+                normalize_taiwan_finance_zh(str(data.get("shorts_hook_badge") or "⚡ 荷包必看重點").strip()),
+                target_max=12,
+                hard_max=16,
+                kind_label="衝擊徽章",
+            ) or "⚡ 荷包必看重點"
+            poll_cta = fit_complete_text(
+                normalize_taiwan_finance_zh(str(data.get("shorts_poll_cta") or "💬 留言打 1 定存｜打 2 ETF").strip()),
+                target_max=20,
+                hard_max=26,
+                kind_label="留言投票條",
+            ) or "💬 留言打 1 定存｜打 2 ETF"
+            shorts_script = {
+                "hook_badge": hook_badge,
+                "poll_cta": poll_cta,
+                "scene_prompts": [],
+                "beats": cleaned_beats,
+            }
+
+    return article_text, title, deep_dive_text, card_meta, shorts_script
 
 
 def build_public_image_url(relative_card_path: str) -> str:
@@ -1024,22 +1229,30 @@ def run_generate() -> None:
     client = genai.Client(api_key=api_key) if (api_key and genai is not None) else None
     recent_topics = get_recent_topics_text(history, limit=30)
 
-    print(f"[{today_str}] 2/4 使用免費雲端文字模型單題深挖撰寫 LINE 早安報（版型 B）...", flush=True)
-    article_text, title = generate_daily_finance_article(
-        client, now_tw, theme, recent_topics, source_articles, market_ctx
-    )
-    print(f"文案生成完成，標題：{title}（共 {len(article_text)} 字）", flush=True)
-
-    print(f"[{today_str}] 3/4 生成 Obsidian 專享 320～420 字深度解析版 ...", flush=True)
-    deep_dive_text = generate_obsidian_deep_dive(client, article_text, theme, source_articles, market_ctx)
-    print(f"深讀版生成完成（共 {len(deep_dive_text)} 字）", flush=True)
+    print(f"[{today_str}] 2/3 使用免費雲端文字模型「單次整包」生成早安報＋深讀版＋圖卡重點＋Shorts腳本（省 75% 算力）...", flush=True)
+    shorts_script: dict[str, Any] = {}
+    card_meta: dict[str, Any] = {}
+    try:
+        article_text, title, deep_dive_text, card_meta, shorts_script = generate_daily_finance_bundle(
+            client, now_tw, theme, recent_topics, source_articles, market_ctx
+        )
+        print(
+            f"✅ 單次整包生成完成：《{title}》（早安報 {len(article_text)} 字｜深讀版 {len(deep_dive_text)} 字｜Shorts 腳本 {'已含' if shorts_script else '待補'}）",
+            flush=True,
+        )
+    except Exception as bundle_exc:
+        print(f"⚠️ 單次整包解析失敗，優雅回退分步模式：{bundle_exc}", file=sys.stderr)
+        article_text, title = generate_daily_finance_article(
+            client, now_tw, theme, recent_topics, source_articles, market_ctx
+        )
+        deep_dive_text = generate_obsidian_deep_dive(client, article_text, theme, source_articles, market_ctx)
 
     card_rel_path = ""
-    card_meta: dict[str, Any] = {}
     if env_bool("ENABLE_IMAGE", default=True):
         try:
-            print(f"[{today_str}] 4/4 雲端合成 0 元可愛風 3:4 理財大字圖卡 ...", flush=True)
-            card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
+            print(f"[{today_str}] 3/3 雲端合成 0 元可愛風 3:4 理財大字圖卡 ...", flush=True)
+            if not card_meta:
+                card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
             title = card_meta["title"]
             card_file = CARDS_DIR / f"{today_str}.png"
             _, art_source = render_cute_finance_card(
@@ -1069,6 +1282,7 @@ def run_generate() -> None:
         "deep_dive_text": deep_dive_text,
         "card_rel_path": card_rel_path,
         "card_meta": card_meta,
+        "shorts_script": shorts_script,
         "source_articles": source_articles,
         "market_context": market_ctx,
         "urls": [a["url"] for a in source_articles[:1]],

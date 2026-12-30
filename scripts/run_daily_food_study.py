@@ -497,13 +497,11 @@ def generate_food_study_content(
     raw = call_free_text_llm(client, system_prompt, user_prompt)
     data = _parse_json_object(raw)
 
-    rewrite_cb = lambda p: normalize_taiwan_zh(call_free_text_llm(client, "", p))
     title = fit_complete_text(
         normalize_taiwan_zh(str(data.get("title") or "").strip()),
         target_max=15,
         hard_max=24,
         kind_label="主標題",
-        rewrite_fn=rewrite_cb,
         strip_brackets=True,
     )
     if not title:
@@ -537,7 +535,6 @@ def generate_food_study_content(
         target_max=18,
         hard_max=28,
         kind_label="考點速記口訣",
-        rewrite_fn=rewrite_cb,
         strip_brackets=True,
     ) or "每天掌握一個核心觀念，輕鬆應對期中考"
 
