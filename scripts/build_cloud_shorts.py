@@ -80,7 +80,19 @@ def build_default_beats(payload: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def generate_cloud_narration_beats(payload: dict[str, Any]) -> list[dict[str, str]]:
-    """使用 Cloudflare 免費 70B 大模型生成 4 段約 28～34 秒（總計約 165～195 字）的真乾貨台灣繁中童音迷你科普旁白。"""
+    """優先直接複用主腳本單次整包產生的 4 段 30 秒旁白（0 額外 Neurons）；無現成旁白時才呼叫 Cloudflare 70B。"""
+    prebuilt = payload.get("shorts_beats") or []
+    if isinstance(prebuilt, list) and len(prebuilt) == 4:
+        valid = [
+            {"subtitle": str(x.get("subtitle") or "").strip(), "speech": str(x.get("speech") or "").strip()}
+            for x in prebuilt
+            if isinstance(x, dict) and len(str(x.get("speech") or "").strip()) >= 16
+        ]
+        if len(valid) == 4:
+            total_chars = sum(len(x["speech"]) for x in valid)
+            print(f"✅ 直接複用主腳本單次整包 Shorts 旁白（共 {total_chars} 字，節省 1 次 70B 呼叫）！", flush=True)
+            return valid
+
     defaults = build_default_beats(payload)
     acc = os.getenv("CF_ACCOUNT_ID", "").strip()
     tok = os.getenv("CF_API_TOKEN", "").strip()

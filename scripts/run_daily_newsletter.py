@@ -53,16 +53,23 @@ CARDS_DIR = ROOT_DIR / "cards"
 
 TEXT_MODEL = "gemini-4-hydrogen"
 CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CF_LIGHT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 
 
-def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
-    """使用 Cloudflare Workers AI 免費層 70B 大模型（0 元免綁卡）撰寫繁體文案與 JSON。"""
+def call_cloudflare_free_llm(
+    system_instruction: str,
+    user_prompt: str,
+    *,
+    max_tokens: int = 1600,
+    model: str = CF_TEXT_MODEL,
+) -> str:
+    """使用 Cloudflare Workers AI 免費層大模型（0 元免綁卡）撰寫繁體文案與 JSON。"""
     account_id = os.getenv("CF_ACCOUNT_ID", "").strip()
     api_token = os.getenv("CF_API_TOKEN", "").strip()
     if not account_id or not api_token:
         raise RuntimeError("未設定 CF_ACCOUNT_ID / CF_API_TOKEN，無法切換 Cloudflare 免費文字模型。")
 
-    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_TEXT_MODEL}"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
     headers = {
         "Authorization": f"Bearer {api_token}",
         "Content-Type": "application/json",
@@ -72,7 +79,7 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
 
-    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 1500}, timeout=60)
+    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": max_tokens}, timeout=75)
     resp.raise_for_status()
     result = resp.json().get("result", {})
     if isinstance(result, dict):
@@ -86,16 +93,26 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
     raise RuntimeError(f"Cloudflare 文字模型回傳異常：{str(result)[:200]}")
 
 
-def call_free_text_llm(client: genai.Client | None, system_instruction: str, user_prompt: str) -> str:
-    """預設優先使用 Cloudflare 免費 70B 大模型（0 元免綁卡）；若異常或未設定，再自動回退 Gemini。"""
+def call_free_text_llm(
+    client: genai.Client | None,
+    system_instruction: str,
+    user_prompt: str,
+    *,
+    max_tokens: int = 1600,
+) -> str:
+    """預設優先使用 Cloudflare 免費 70B（必要時自動嘗試輕量 8B），若異常再回退 Gemini。"""
     cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
     cf_err: Exception | None = None
     if cf_ready:
-        try:
-            return call_cloudflare_free_llm(system_instruction, user_prompt)
-        except Exception as exc:
-            cf_err = exc
-            print(f"⚠️ Cloudflare 免費 70B 模型暫時不可用，自動切換回 Gemini 備援：{exc}", file=sys.stderr)
+        for cf_model in (CF_TEXT_MODEL, CF_LIGHT_MODEL):
+            try:
+                return call_cloudflare_free_llm(system_instruction, user_prompt, max_tokens=max_tokens, model=cf_model)
+            except Exception as exc:
+                cf_err = exc
+                print(f"⚠️ Cloudflare 模型 {cf_model} 暫時不可用：{exc}", file=sys.stderr)
+                # 若是全帳號 10,000 Neurons 每日配額耗盡 (code 4006)，直接跳出不重複浪費請求
+                if "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
+                    break
 
     if client is not None:
         kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
@@ -601,6 +618,157 @@ def smart_fit_sentence(
     return s
 
 
+def generate_daily_bundle_single_call(
+    client: genai.Client | None,
+    now_tw: datetime,
+    theme: dict[str, str],
+    recent_topics: str,
+    pubmed_articles: list[dict[str, str]],
+) -> dict[str, Any]:
+    """省額核心：單次 70B 呼叫一次產出『版型 B 早安報＋Obsidian 400 字深讀＋圖卡重點＋4 段 30 秒 Shorts 旁白』，節省 ~70% Cloudflare Neurons。"""
+    date_label = f"{now_tw.year}年{now_tw.month}月{now_tw.day}日"
+    overrides = load_pdca_overrides()
+    extra_rules = overrides.get("extra_writing_rules") or []
+    avoid_phrases = overrides.get("avoid_phrases") or []
+    comment_topics = overrides.get("priority_topics_from_comments") or []
+    hook_styles = overrides.get("preferred_hook_styles") or []
+    char_cfg = overrides.get("shorts_target_chars") or {}
+    min_chars = max(120, min(160, int(char_cfg.get("min", 135))))
+    max_chars = max(min_chars + 15, min(180, int(char_cfg.get("max", 155))))
+
+    if pubmed_articles:
+        refs_context = "\n".join(
+            f"- {'【首選大眾科普】' if 'ScienceDaily' in a['journal'] or 'Heho' in a['journal'] else '【備選醫學論文】'}來源：{a['journal']}（{a.get('pubdate', '')}）｜標題：{a['title']}\n  摘要：{a.get('abstract', '')[:800]}"
+            for a in pubmed_articles
+        )
+    else:
+        refs_context = "（今日未取得外部文獻清單，請以穩健、已被醫學界廣泛證實的基礎衛教知識撰寫，切勿編造數據。）"
+
+    pdca_hints: list[str] = []
+    if extra_rules:
+        pdca_hints.append("寫作規則：" + "；".join(str(r) for r in extra_rules[:4]))
+    if comment_topics:
+        pdca_hints.append("觀眾關注方向：" + "、".join(str(t) for t in comment_topics[:4]))
+    if hook_styles:
+        pdca_hints.append("Shorts 鉤子規則：" + "；".join(str(h) for h in hook_styles[:3]))
+    if avoid_phrases:
+        pdca_hints.append("禁用詞：" + "、".join(str(p) for p in avoid_phrases[:10]))
+    pdca_text = ("\n【PDCA 優化指引】\n" + "\n".join(f"- {x}" for x in pdca_hints)) if pdca_hints else ""
+
+    prompt = f"""你是台灣家庭健康頻道「fu日常」的主編與短影音編劇。對象是一般非素食台灣家庭與長輩（不要預設吃素或五辛禁忌，全程道地台灣口語繁體中文，嚴禁 Markdown 星號 `**`、冷門化學分子名詞或拉丁學名）。
+今天是 {date_label}（{theme['tag']}），焦點：{theme['focus']}。
+
+請從以下資料中**優先挑選 1 篇標註【首選大眾科普】且最貼近台灣長輩日常的研究**深入講透（避開近 30 天已發主題）：
+{refs_context}
+
+近期已發主題（避開重複）：
+{recent_topics[:800]}{pdca_text}
+
+請嚴格只回傳一個純 JSON 物件（不要加 ```json 或額外文字），一次產出全部欄位：
+{{
+  "title": "嚴格 9～14 字以內高點擊、帶反差／具體物件／數字或警示的台灣繁中主標題（絕不超過 14 字，例如『感恩竟讓死亡率直降9%！』）",
+  "line_discovery": "60～80 字，鎖定今日 1 篇真實研究的具體發現、數字或反常識亮點（唸起來自然像聊天）",
+  "line_why": "45～65 字，用生活化比喻白話講清楚身體原理或原因",
+  "line_action": "55～75 字，給出 1～2 個具體可量化的做法或提醒（寫明時間、份量、頻率或留意族群）",
+  "deep_dive_background": "100～135 字，交代研究來源機構/期刊、觀察對象與具體數據",
+  "deep_dive_mechanism": "100～130 字，用長輩一聽就懂的生活比喻解釋身體運作機制",
+  "deep_dive_safety": "110～145 字，具體日常指南、常見誤區，以及慢性病或服藥長輩的就醫諮詢提醒",
+  "bullets": [
+    "11～16 字以內自然台灣白話短句（關鍵發現，用【】框 1 個關鍵詞，嚴禁寫『第1條』）",
+    "11～16 字以內自然台灣白話短句（背後原因，用【】框 1 個關鍵詞，嚴禁寫『第2條』）",
+    "11～16 字以內自然台灣白話短句（生活做法，用【】框 1 個關鍵詞，嚴禁寫『第3條』）"
+  ],
+  "action_tip": "嚴格 10～16 字以內親切自然的一句具體行動（不要加【】括號）",
+  "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's specific health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props. Strictly NO text.",
+  "shorts_beats": [
+    {{"subtitle": "14字內反常識鉤子大字幕", "speech": "第1段（32～38字）：第1秒直接拋出反常識痛點、警示或數字，嚴禁開場先說『早安』或『這裡是福日常』"}},
+    {{"subtitle": "重點①14字內發現大字幕", "speech": "第2段（32～40字）：承接上段（不重複數字），補充研究觀察對象或生活關聯"}},
+    {{"subtitle": "重點②14字內原理大字幕", "speech": "第3段（34～40字）：用一個簡單生活比喻講清楚身體為什麼會這樣運作"}},
+    {{"subtitle": "留言1〇〇、2〇〇（14字內）", "speech": "第4段（34～40字）：給出1個具體做法後接『你平常會〇〇嗎？留言 1 會、2 不會！我是福日常，明天見！』"}}
+  ]
+}}
+
+提醒：4 段 shorts_beats 的 speech 總字數請精準控制在 {min_chars}～{max_chars} 字之間（約 28～33 秒），且每段絕不重複同一句話。
+"""
+    raw = call_free_text_llm(client, "", prompt, max_tokens=2200)
+    data = _parse_json_object(raw)
+
+    disc = normalize_taiwan_zh(clean_markdown_for_line(str(data.get("line_discovery") or ""))).lstrip("🔍新發現：: ")
+    why = normalize_taiwan_zh(clean_markdown_for_line(str(data.get("line_why") or ""))).lstrip("💡為什麼：: ")
+    act = normalize_taiwan_zh(clean_markdown_for_line(str(data.get("line_action") or ""))).lstrip("✅這樣做：: ")
+    if not (disc and why and act):
+        raise ValueError("單次整包 JSON 缺少 line_discovery/line_why/line_action")
+
+    article_text = (
+        "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n"
+        "早安！這裡是 fu日常 ☀️\n"
+        f"今天是 {date_label}\n\n"
+        f"🔍 新發現：{disc}\n"
+        f"💡 為什麼：{why}\n"
+        f"✅ 這樣做：{act}\n\n"
+        "💛 fu日常 · 陪家人一起輕鬆保養每一天"
+    )
+
+    bg = normalize_taiwan_zh(str(data.get("deep_dive_background") or "").strip())
+    mech = normalize_taiwan_zh(str(data.get("deep_dive_mechanism") or "").strip())
+    safe = normalize_taiwan_zh(str(data.get("deep_dive_safety") or "").strip())
+    deep_parts = []
+    if bg:
+        deep_parts.append(f"### 📖 研究背景與關鍵數據\n{bg}")
+    if mech:
+        deep_parts.append(f"### 🔬 身體機制白話解說\n{mech}")
+    if safe:
+        deep_parts.append(f"### 🛡️ 實用指南與安全提醒\n{safe}")
+    deep_dive_text = "\n\n".join(deep_parts)
+
+    # 使用不額外燒 LLM 的標點優雅精簡，徹底防切字又零額外 Neurons
+    raw_title = normalize_taiwan_zh(str(data.get("title") or theme["tag"]).strip())
+    clean_title = smart_fit_sentence(None, raw_title, max_len=15, label="圖卡主標題")
+    raw_bullets = [
+        strip_bullet_prefix(normalize_taiwan_zh(str(b).strip()))
+        for b in (data.get("bullets") or [])
+        if str(b).strip()
+    ][:3]
+    clean_bullets = [smart_fit_sentence(None, b, max_len=20, label="圖卡重點") for b in raw_bullets if b]
+    if len(clean_bullets) < 3:
+        clean_bullets = [
+            "跟著今日新知，幫細胞【充飽好元氣】",
+            "三餐多吃【原型食物】營養均衡少負擔",
+            "飯後起身【溫和散步】維持代謝好體力",
+        ]
+    raw_tip = normalize_taiwan_zh(re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip())
+    clean_tip = smart_fit_sentence(None, raw_tip or "今天飯後輕鬆散步 15 分鐘幫助代謝", max_len=18, label="今日小行動")
+    scene_prompt = str(data.get("scene_prompt") or theme["default_scene"]).strip()
+
+    shorts_beats: list[dict[str, str]] = []
+    raw_beats = data.get("shorts_beats") or []
+    if isinstance(raw_beats, list) and len(raw_beats) == 4:
+        for item in raw_beats:
+            if not isinstance(item, dict):
+                continue
+            sub = normalize_taiwan_zh(str(item.get("subtitle") or "").strip())
+            sp = normalize_taiwan_zh(str(item.get("speech") or "").strip())
+            if len(sub) > 22:
+                sub = smart_fit_sentence(None, sub, max_len=22, label="短片字幕")
+            if sub and len(sp) >= 16:
+                shorts_beats.append({"subtitle": sub, "speech": sp})
+    if len(shorts_beats) != 4:
+        shorts_beats = []
+
+    return {
+        "title": clean_title,
+        "article_text": article_text,
+        "deep_dive_text": deep_dive_text,
+        "card_meta": {
+            "title": clean_title,
+            "bullets": clean_bullets,
+            "action_tip": clean_tip,
+            "scene_prompt": scene_prompt,
+        },
+        "shorts_beats": shorts_beats,
+    }
+
+
 def extract_card_metadata(
     client: genai.Client | None,
     article_text: str,
@@ -789,20 +957,28 @@ def run_generate() -> None:
     client = genai.Client(api_key=api_key) if api_key else None
     recent_topics = get_recent_topics_text(history, limit=30)
 
-    print(f"[{today_str}] 2/4 使用免費雲端文字模型生成今日 fu日常早安報（版型 B）...")
-    article_text, title = generate_daily_article(client, now_tw, theme, recent_topics, pubmed_articles)
-    print(f"文章生成完成，標題：{title}（共 {len(article_text)} 字）")
-
-    print(f"[{today_str}] 3/4 生成 Obsidian 專享 300～400 字完整深讀版 ...")
-    deep_dive_text = generate_obsidian_deep_dive(client, article_text, theme, pubmed_articles)
-    print(f"深讀版生成完成（共 {len(deep_dive_text)} 字）")
+    print(f"[{today_str}] 2/3 使用單次整包 70B 呼叫（省 ~70% Neurons）生成早安報＋深讀版＋圖卡重點＋30 秒 Shorts 旁白 ...")
+    shorts_beats: list[dict[str, str]] = []
+    card_meta: dict[str, Any] = {}
+    try:
+        bundle = generate_daily_bundle_single_call(client, now_tw, theme, recent_topics, pubmed_articles)
+        article_text = bundle["article_text"]
+        title = bundle["title"]
+        deep_dive_text = bundle["deep_dive_text"]
+        card_meta = bundle["card_meta"]
+        shorts_beats = bundle["shorts_beats"]
+        print(f"✅ 單次整包生成完成！標題：《{title}》（LINE {len(article_text)} 字／深讀 {len(deep_dive_text)} 字／Shorts {len(shorts_beats)} 段）")
+    except Exception as bundle_exc:
+        print(f"⚠️ 單次整包 JSON 解析回退分步生成：{bundle_exc}", file=sys.stderr)
+        article_text, title = generate_daily_article(client, now_tw, theme, recent_topics, pubmed_articles)
+        deep_dive_text = generate_obsidian_deep_dive(client, article_text, theme, pubmed_articles)
 
     card_rel_path = ""
-    card_meta: dict[str, Any] = {}
     if env_bool("ENABLE_IMAGE", default=True):
         try:
-            print(f"[{today_str}] 4/4 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
-            card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
+            print(f"[{today_str}] 3/3 雲端合成 0 元可愛風 3:4 健康圖卡 ...")
+            if not card_meta:
+                card_meta = extract_card_metadata(client, article_text, theme, fallback_title=title)
             title = card_meta["title"]
             card_file = CARDS_DIR / f"{today_str}.png"
             raw_art_file = ROOT_DIR / "data" / "latest_raw_art.jpg"
@@ -833,6 +1009,7 @@ def run_generate() -> None:
         "deep_dive_text": deep_dive_text,
         "card_rel_path": card_rel_path,
         "card_meta": card_meta,
+        "shorts_beats": shorts_beats,
         "pubmed_articles": pubmed_articles,
         "urls": [a["url"] for a in pubmed_articles],
     }
