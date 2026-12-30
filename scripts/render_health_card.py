@@ -166,7 +166,7 @@ def generate_cloudflare_cute_art(scene_prompt: str, date_str: str) -> str | None
     }
     payload = {
         "prompt": full_prompt,
-        "steps": 6,
+        "steps": 4,
     }
 
     try:

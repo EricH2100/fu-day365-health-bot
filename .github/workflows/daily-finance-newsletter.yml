@@ -7,8 +7,10 @@ on:
     workflows: ["fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)"]
     types: [completed]
   schedule:
-    # 第二道兜底鬧鐘（台灣 06:12 = UTC 22:12），若前兩道都未觸發則由 GitHub 兜底，已發過會自動跳過
+    # 兜底 1：台灣 06:12 (UTC 22:12)，若前兩道未觸發則由 GitHub 兜底，已發過會自動跳過
+    # 兜底 2：台灣 08:18 (UTC 00:18)，Cloudflare 每日免費額度 UTC 00:00 重置後自動補發保險（平日已發秒跳過，0 消耗）
     - cron: "12 22 * * *"
+    - cron: "18 0 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

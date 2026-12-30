@@ -179,7 +179,7 @@ def generate_cloudflare_finance_art(scene_prompt: str, date_str: str) -> str | N
     }
     payload = {
         "prompt": full_prompt,
-        "steps": 6,
+        "steps": 4,
     }
 
     try:

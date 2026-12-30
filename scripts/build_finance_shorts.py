@@ -270,18 +270,13 @@ def generate_cloud_narration_script(payload: dict[str, Any]) -> dict[str, Any]:
 def generate_multi_scene_arts(
     base_art: Image.Image, scene_prompts: list[str], date_str: str
 ) -> list[Image.Image]:
-    """為 4 幕短片準備 2 張不同分鏡插畫（省配額不撞 429：第 0/3 幕用主圖不同運鏡，第 1/2 幕切換免費 Flux 新場景）。"""
-    second_art = base_art
-    if scene_prompts:
-        try:
-            uri = generate_cloudflare_finance_art(scene_prompts[0], f"{date_str}")
-            if uri and ";base64," in uri:
-                img_bytes = base64.b64decode(uri.split(";base64,", 1)[1])
-                second_art = Image.open(io.BytesIO(img_bytes)).convert("RGB")
-                print("   🎨 已生成第 2～3 幕免費 Flux 專屬切換分鏡圖。", flush=True)
-        except Exception as exc:
-            print(f"   ℹ️ 切換分鏡略過（平滑複用主圖）：{exc}", file=sys.stderr)
-    return [base_art, second_art, second_art, base_art]
+    """零額外 Neurons 多鏡位分鏡：將當日 Flux 主圖拆出 4 組不同取景焦點（全景→左特寫→右特寫→暖光全景），省下 100% 額外生圖配額且每幕視覺皆有切換。"""
+    w, h = base_art.size
+    # 左側 78% 特寫（聚焦道具/重點）與右側 78% 特寫（聚焦角色/咖啡杯），搭配不同方向運鏡
+    left_crop = base_art.crop((0, int(h * 0.05), int(w * 0.80), int(h * 0.90)))
+    right_crop = base_art.crop((int(w * 0.20), int(h * 0.06), w, int(h * 0.92)))
+    center_close = base_art.crop((int(w * 0.08), int(h * 0.06), int(w * 0.92), int(h * 0.92)))
+    return [base_art, left_crop, right_crop, center_close]
 
 
 def normalize_for_tw_tts(text_tc: str) -> str:
@@ -789,7 +784,7 @@ def main() -> None:
     beats = script_data["beats"]
     hook_badge = script_data["hook_badge"]
     poll_cta = script_data["poll_cta"]
-    scene_prompts = script_data["scene_prompts"]
+    scene_prompts = script_data.get("scene_prompts") or []
 
     tmp_dir = Path(tempfile.mkdtemp(prefix="fu_finance_shorts_v2_"))
     try:

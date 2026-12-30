@@ -3,8 +3,10 @@ name: fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)
 on:
   schedule:
     # 主鬧鐘改由 Cloudflare Workers 每天台灣時間 05:58 (UTC 21:58) 毫秒級精準觸發 workflow_dispatch（0 丟單）
-    # 這裡保留一個錯峰兜底鬧鐘（台灣 06:07 = UTC 22:07），若已發過會自動去重跳過
+    # 兜底 1：台灣 06:07 (UTC 22:07) 錯峰兜底
+    # 兜底 2：台灣 08:08 (UTC 00:08) Cloudflare 每日免費 10,000 Neurons 重置後自動補發保險（平日已發會秒跳過，0 消耗）
     - cron: "7 22 * * *"
+    - cron: "8 0 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -119,7 +121,10 @@ jobs:
           git add data/history.json cards/ archive/
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish fu日常 daily health newsletter $(TZ=Asia/Taipei date +%Y-%m-%d)"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 4
+            done
           else
             echo "No new card, archive or history changes to commit."
           fi

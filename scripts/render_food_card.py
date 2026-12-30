@@ -145,7 +145,7 @@ def generate_cloudflare_food_art(scene_prompt: str, date_str: str) -> str | None
         "Authorization": f"Bearer {api_token}",
         "Content-Type": "application/json",
     }
-    payload = {"prompt": full_prompt, "steps": 6}
+    payload = {"prompt": full_prompt, "steps": 4}
     try:
         resp = requests.post(url, headers=headers, json=payload, timeout=75)
         if resp.status_code != 200:
