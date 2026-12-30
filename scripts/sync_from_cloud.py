@@ -56,14 +56,14 @@ FOOD_STATE_FILE = ROOT_DIR / "data" / "local_food_synced_dates.json"
 FOOD_OBSIDIAN_BASE = Path(
     "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/100學習/170 食品加工每日小知識"
 )
-FOOD_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/食品加工小知識")
+FOOD_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/fu日常/食品加工小知識")
 
 # 國一（七年級）各科每日小知識（同步目標，零暫存殘留）
 JUNIOR_STATE_FILE = ROOT_DIR / "data" / "local_junior_synced_dates.json"
 JUNIOR_OBSIDIAN_BASE = Path(
     "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/100學習/180 國一各科每日小知識"
 )
-JUNIOR_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/國一各科小知識")
+JUNIOR_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/fu日常/國一各科小知識")
 
 # fu日常｜每日理財報（Obsidian 歸檔 + 桌面圖卡與 9:16 短片同步目標）
 FINANCE_STATE_FILE = ROOT_DIR / "data" / "local_finance_synced_dates.json"
@@ -71,7 +71,7 @@ FINANCE_INDEX_CACHE_FILE = ROOT_DIR / "data" / "obsidian_finance_index_cache.md"
 FINANCE_OBSIDIAN_BASE = Path(
     "/Users/eric.h/Library/Mobile Documents/iCloud~md~obsidian/Documents/EH/100學習/190 每日理財報"
 )
-FINANCE_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/每日理財報")
+FINANCE_DESKTOP_BASE = Path("/Users/eric.h/Desktop/短片/fu日常/每日理財報")
 
 
 def sanitize_title(title: str, fallback: str) -> str:
