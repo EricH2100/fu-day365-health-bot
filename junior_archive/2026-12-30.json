@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-30",
+  "weekday": "週三",
+  "category": "數學",
+  "tag": "週三｜數學",
+  "unit": "七上數學・科學記號",
+  "skipped": false,
+  "title": "科學記號中 a 的限制",
+  "hook": "為什麼科學記號的 a 必須在 1 到 10 之間，超出這個範圍會發生什麼事呢？",
+  "core_principle": "科學記號的標準形式為 a × 10ⁿ，規定 1 ≤ a < 10 且 n 為整數，這樣可以方便比較數值大小",
+  "concept_comparison": "科學記號 vs 普通數值：科學記號用於表示非常大或非常小的數值，方便比較和計算",
+  "quiz_question": "如果兩個數值的 10 的次方相同，哪一個數值比較大？",
+  "quiz_answer": "a 值較大的數值比較大",
+  "quiz_explanation": "因為 10 的次方相同，所以比較 a 的大小就可以知道哪個數值比較大",
+  "prev_quiz_reveal": {
+    "date": "2026-12-29",
+    "title": "英文簡單現在式的be動詞與一般動詞差",
+    "quiz_question": "Which sentence is correct: 'I am like apples' or 'I like apples'",
+    "quiz_answer": "I like apples",
+    "quiz_explanation": "因為be動詞和一般動詞不能直接並排使用"
+  },
+  "line_text": "🎒 國一各科每日小知識｜2026年12月30日\n🏷️ 週三｜數學（七上數學・科學記號）\n\n🔓 昨日快答揭曉（英文簡單現在式的be動詞與一般動詞差）：\n👉 I like apples！因為be動詞和一般動詞不能直接並排使用\n\n❓ 為什麼科學記號的 a 必須在 1 到 10 之間，超出這個範圍會發生什麼事呢？\n💡 科學記號的標準形式為 a × 10ⁿ，規定 1 ≤ a < 10 且 n 為整數，這樣可以方便比較數值大小\n⚖️ 觀念對照：科學記號 vs 普通數值：科學記號用於表示非常大或非常小的數值，方便比較和計算\n\n⚡ 今日 10 秒快問快答：\n如果兩個數值的 10 的次方相同，哪一個數值比較大？\n（明天中午 12:00 準時公布答案！）",
+  "card_rel_path": "junior_cards/2026-12-30.png",
+  "card_meta": {
+    "title": "科學記號中 a 的限制",
+    "unit": "七上數學・科學記號",
+    "bullets": [
+      "【科學記號】的標準形式為 a × 10ⁿ",
+      "【a 的限制】：1 ≤ a < 10",
+      "【比較數值】：先比 10 的次方 n，次方相同再比 a"
+    ],
+    "exam_tip": "先看次方再看數值",
+    "scene_prompt": "A cheerful pastel picture-book junior high study scene with a student writing notes on a whiteboard about scientific notation"
+  },
+  "deep_dive_text": "### 📖 課本核心整理\n科學記號的標準形式為 a × 10ⁿ，規定 1 ≤ a < 10 且 n 為整數。大數看小數點往左移幾位（如 35000 = 3.5 × 10⁴）；小於 1 的小數看小數點往右移幾位加負號（如 0.0042 = 4.2 × 10⁻³）。\n### ⚖️ 易混淆觀念對照\n科學記號 vs 普通數值：科學記號用於表示非常大或非常小的數值，方便比較和計算。不要把科學記號和普通數值混淆。\n### 📝 國一段考／會考模擬精練\n1. 如果兩個數值的 10 的次方相同，哪一個數值比較大？\nA) a 值較小的數值\nB) a 值較大的數值\n答案：B) a 值較大的數值\n2. 哪一個數值比較大：3.5 × 10⁴ 或 3.5 × 10³？\nA) 3.5 × 10⁴\nB) 3.5 × 10³\n答案：A) 3.5 × 10⁴"
+}
