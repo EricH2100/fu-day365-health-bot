@@ -1,9 +1,7 @@
-name: 食品加工科高一 Daily Study Card (LINE - 0 Cost Cloud 12:00)
+name: 食品加工科高一 Daily Study Card (Manual Dispatch - 0 Cost Cloud)
 
 on:
-  schedule:
-    # 每天台灣時間 11:55 (UTC 03:55) 啟動，約 12:00 準時推播 3:4 圖卡與精簡文案到 LINE
-    - cron: "55 3 * * *"
+  # 每日 11:58 自動推播與 12:25 兜底已整合至主工作流單機一次跑完（省 2 台虛擬機）；本檔保留供隨時手動補發或單獨測試
   workflow_dispatch:
     inputs:
       dry_run:
@@ -30,28 +28,63 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Shallow checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 5
+
+      - name: Fast pre-check (skip install if already published today)
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+          dry = os.environ.get("IN_DRY_RUN", "false").lower() == "true"
+          force = os.environ.get("IN_FORCE_RUN", "false").lower() == "true"
+          p = Path("data/food_history.json")
+          done = p.exists() and any(e.get("date") == today for e in json.loads(p.read_text(encoding="utf-8")).get("entries", []))
+          should_run = force or dry or (not done)
+          print(f"[{today}] food_done={done}, force={force}, dry={dry} -> should_run={should_run}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_run={'true' if should_run else 'false'}\n")
+          PY
+        env:
+          IN_DRY_RUN: ${{ inputs.dry_run || false }}
+          IN_FORCE_RUN: ${{ inputs.force_run || false }}
 
       - name: Install lightweight emoji font
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         run: |
           sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
 
       - name: Set up Python
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install dependencies & Chromium for 3:4 card rendering
+      - name: Cache Playwright Chromium browser
+        if: ${{ steps.check.outputs.should_run == 'true' }}
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ hashFiles('requirements.txt') }}
+
+      - name: Install minimal dependencies (requests + playwright only)
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         run: |
-          pip install -r requirements.txt
-          playwright install chromium
+          pip install -q requests playwright
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
 
       - name: Generate today's food processing study card & concise copy
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -59,32 +92,35 @@ jobs:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
-          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}
-          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          FORCE_RUN: ${{ inputs.force_run || false }}
+          ENABLE_IMAGE: ${{ inputs.enable_image == false && 'false' || 'true' }}
         run: python scripts/run_daily_food_study.py --mode generate
 
       - name: Commit & push generated 3:4 card, archive and history
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ steps.check.outputs.should_run == 'true' && !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add data/food_history.json food_cards/ food_archive/
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish daily food study card $(TZ=Asia/Taipei date +%Y-%m-%d)"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 4
+            done
           else
             echo "No new food study card or archive changes to commit."
           fi
 
       - name: Send 3:4 study card & concise copy to LINE
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
           LINE_FOOD_TARGET_ID: ${{ secrets.LINE_FOOD_TARGET_ID }}
           LINE_ADMIN_USER_ID: ${{ secrets.LINE_ADMIN_USER_ID }}
           IMAGE_BASE_URL: ${{ secrets.IMAGE_BASE_URL }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
-          ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          ENABLE_IMAGE: ${{ inputs.enable_image == false && 'false' || 'true' }}
         run: python scripts/run_daily_food_study.py --mode send

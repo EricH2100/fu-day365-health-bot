@@ -1,15 +1,13 @@
 name: fu日常 Daily Finance Newsletter (LINE + 每日理財報 Shorts - 0 Cost Cloud)
 
 on:
-  # 第一道雙保險（0 延遲接力）：每天台灣 05:58 Cloudflare 鬧鐘準點跑完「每日健康報」後，約 06:00 立刻自動接力啟動「每日理財報」
-  # （若未來 Cloudflare 也更新為新版 worker.js 於 05:58 同步觸發，內建同日去重會自動秒略過，絕不重發）
+  # 第一道雙保險（0 延遲接力）：每天台灣 05:58 健康報跑完後立刻自動接力啟動「每日理財報」
+  # 午間學習卡觸發的 workflow_run 會在 3 秒快檢直接略過，完全不裝套件與瀏覽器
   workflow_run:
     workflows: ["fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)"]
     types: [completed]
   schedule:
-    # 兜底 1：台灣 06:12 (UTC 22:12)，若前兩道未觸發則由 GitHub 兜底，已發過會自動跳過
-    # 兜底 2：台灣 08:18 (UTC 00:18)，Cloudflare 每日免費額度 UTC 00:00 重置後自動補發保險（平日已發秒跳過，0 消耗）
-    - cron: "12 22 * * *"
+    # 統一兜底：台灣 08:18 (UTC 00:18)，Cloudflare 每日額度重置後補發保險（已發則 4 秒快退，0 消耗）
     - cron: "18 0 * * *"
   workflow_dispatch:
     inputs:
@@ -37,28 +35,81 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Shallow checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 5
 
-      - name: Install lightweight emoji font (Traditional Chinese loads via Google Fonts)
+      - name: Fast pre-check (skip noon cascade & already-published runs before installing)
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+
+          tw = timezone(timedelta(hours=8))
+          now = datetime.now(tw)
+          today = now.strftime("%Y-%m-%d")
+          hour = now.hour
+          event = os.environ.get("GITHUB_EVENT_NAME", "")
+          dry = os.environ.get("IN_DRY_RUN", "false").lower() == "true"
+          force = os.environ.get("IN_FORCE_RUN", "false").lower() == "true"
+
+          # 午間學習卡完成後觸發的 workflow_run 直接秒跳，不浪費算力
+          if event == "workflow_run" and hour >= 11:
+              print(f"[{today} {hour:02d}:xx] noon workflow_run cascade -> skip finance immediately")
+              should_run = False
+          else:
+              p = Path("data/finance_history.json")
+              done = False
+              if p.exists():
+                  try:
+                      entries = json.loads(p.read_text(encoding="utf-8")).get("entries", [])
+                      done = any(e.get("date") == today for e in entries)
+                  except Exception:
+                      done = False
+              should_run = force or dry or (not done)
+              print(f"[{today} {hour:02d}:xx] finance_done={done}, force={force}, dry={dry} -> should_run={should_run}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_run={'true' if should_run else 'false'}\n")
+          PY
+        env:
+          IN_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          IN_FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}
+
+      - name: Install lightweight emoji font
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         run: |
           sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
 
       - name: Set up Python
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install dependencies & Chromium for cloud HTML card rendering
+      - name: Cache Playwright Chromium browser
+        if: ${{ steps.check.outputs.should_run == 'true' }}
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies & Chromium (cache-aware)
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         run: |
-          pip install -r requirements.txt
-          playwright install chromium
+          pip install -q -r requirements.txt
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
 
       - name: Generate today's fu日常 每日理財報 & 0-cost cloud cute card
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -71,7 +122,7 @@ jobs:
         run: python scripts/run_daily_finance.py --mode generate
 
       - name: Build 9:16 Shorts & upload to YouTube fu日常 / 每日理財報 (if configured)
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ steps.check.outputs.should_run == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -95,7 +146,7 @@ jobs:
           fi
 
       - name: Commit & push generated finance card, archive and history
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ steps.check.outputs.should_run == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -112,6 +163,7 @@ jobs:
           fi
 
       - name: Send 每日理財報 newsletter & cute card to LINE
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}

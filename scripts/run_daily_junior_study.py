@@ -54,7 +54,8 @@ ARCHIVE_DIR = ROOT_DIR / "junior_archive"
 CARDS_DIR = ROOT_DIR / "junior_cards"
 
 TEXT_MODEL = "gemini-2.5-flash"
-CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CF_TEXT_MODEL = os.getenv("CF_STUDY_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast").strip() or "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CF_LIGHT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 
 WEEKDAY_THEMES: dict[int, dict[str, Any]] = {
@@ -282,13 +283,13 @@ def normalize_taiwan_zh(text: str) -> str:
     return out
 
 
-def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
+def call_cloudflare_free_llm(system_instruction: str, user_prompt: str, *, model: str = CF_TEXT_MODEL) -> str:
     account_id = os.getenv("CF_ACCOUNT_ID", "").strip()
     api_token = os.getenv("CF_API_TOKEN", "").strip()
     if not account_id or not api_token:
         raise RuntimeError("未設定 CF_ACCOUNT_ID / CF_API_TOKEN。")
 
-    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_TEXT_MODEL}"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
     headers = {
         "Authorization": f"Bearer {api_token}",
         "Content-Type": "application/json",
@@ -298,7 +299,7 @@ def call_cloudflare_free_llm(system_instruction: str, user_prompt: str) -> str:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
 
-    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 2200}, timeout=75)
+    resp = requests.post(url, headers=headers, json={"messages": messages, "max_tokens": 1500}, timeout=75)
     resp.raise_for_status()
     result = resp.json().get("result", {})
     if isinstance(result, dict):
@@ -346,11 +347,15 @@ def call_gemini_rest_json(system_instruction: str, user_prompt: str) -> str:
 def call_free_text_llm(system_instruction: str, user_prompt: str) -> str:
     cf_err: Exception | None = None
     if os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip():
-        try:
-            return call_cloudflare_free_llm(system_instruction, user_prompt)
-        except Exception as exc:
-            cf_err = exc
-            print(f"⚠️ Cloudflare 70B 暫時不可用，改用 Gemini 備援：{exc}", file=sys.stderr)
+        models = [CF_TEXT_MODEL] if CF_TEXT_MODEL == CF_LIGHT_MODEL else [CF_TEXT_MODEL, CF_LIGHT_MODEL]
+        for cf_model in models:
+            try:
+                return call_cloudflare_free_llm(system_instruction, user_prompt, model=cf_model)
+            except Exception as exc:
+                cf_err = exc
+                print(f"⚠️ Cloudflare 模型 {cf_model} 暫時不可用：{exc}", file=sys.stderr)
+                if "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
+                    break
     if os.getenv("GEMINI_API_KEY", "").strip():
         return call_gemini_rest_json(system_instruction, user_prompt)
     raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}）。")

@@ -2,11 +2,11 @@ name: fu日常 Daily Health Newsletter (LINE - 0 Cost Cloud Cute Card)
 
 on:
   schedule:
-    # 主鬧鐘改由 Cloudflare Workers 每天台灣時間 05:58 (UTC 21:58) 毫秒級精準觸發 workflow_dispatch（0 丟單）
-    # 兜底 1：台灣 06:07 (UTC 22:07) 錯峰兜底
-    # 兜底 2：台灣 08:08 (UTC 00:08) Cloudflare 每日免費 10,000 Neurons 重置後自動補發保險（平日已發會秒跳過，0 消耗）
-    - cron: "7 22 * * *"
+    # 主鬧鐘由 Cloudflare Workers 每天台灣 05:58（健康報）與 11:58（高一＋國一學習卡）毫秒級精準觸發
+    # 兜底 1：台灣 08:08 (UTC 00:08) 健康報補發保險（已發則 4 秒快退，不裝任何套件與瀏覽器）
+    # 兜底 2：台灣 12:25 (UTC 04:25) 午間學習卡（高一＋國一）統一補發保險（已發則 4 秒快退，0 算力浪費）
     - cron: "8 0 * * *"
+    - cron: "25 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -29,56 +29,101 @@ permissions:
   contents: write
 
 jobs:
-  route:
-    runs-on: ubuntu-latest
-    outputs:
-      run_health: ${{ steps.check.outputs.run_health }}
-      run_noon_study: ${{ steps.check.outputs.run_noon_study }}
-    steps:
-      - name: Determine schedule slot (05:58 morning health vs 11:58 noon study)
-        id: check
-        run: |
-          HOUR=$((10#$(TZ=Asia/Taipei date +%H)))
-          EVENT="${{ github.event_name }}"
-          DRY="${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}"
-          FORCE="${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}"
-          echo "Taipei hour=$HOUR, event=$EVENT, dry_run=$DRY, force_run=$FORCE"
-          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY" != "true" ] && [ "$FORCE" != "true" ] && [ "$HOUR" -ge 11 ] && [ "$HOUR" -le 13 ]; then
-            echo "run_health=false" >> "$GITHUB_OUTPUT"
-            echo "run_noon_study=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_health=true" >> "$GITHUB_OUTPUT"
-            echo "run_noon_study=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  publish-daily-health:
-    needs: route
-    if: ${{ needs.route.outputs.run_health == 'true' }}
+  publish:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Shallow checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 5
 
-      - name: Install lightweight emoji font (Traditional Chinese loads via Google Fonts)
+      - name: Fast pre-check (route slot & skip install if already published)
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+
+          tw = timezone(timedelta(hours=8))
+          now = datetime.now(tw)
+          today = now.strftime("%Y-%m-%d")
+          hour = now.hour
+          event = os.environ.get("GITHUB_EVENT_NAME", "")
+          dry = os.environ.get("IN_DRY_RUN", "false").lower() == "true"
+          force = os.environ.get("IN_FORCE_RUN", "false").lower() == "true"
+
+          def has_today(path_str: str) -> bool:
+              p = Path(path_str)
+              if not p.exists():
+                  return False
+              try:
+                  entries = json.loads(p.read_text(encoding="utf-8")).get("entries", [])
+                  return any(e.get("date") == today for e in entries)
+              except Exception:
+                  return False
+
+          is_noon_slot = (not dry) and (not force) and (11 <= hour <= 13)
+          run_health = False
+          run_noon_study = False
+
+          if is_noon_slot:
+              food_done = has_today("data/food_history.json")
+              junior_done = has_today("data/junior_history.json")
+              run_noon_study = not (food_done and junior_done)
+              print(f"[{today} {hour:02d}:xx] noon slot: food_done={food_done}, junior_done={junior_done} -> run_noon_study={run_noon_study}")
+          else:
+              health_done = has_today("data/history.json")
+              run_health = force or dry or (not health_done)
+              print(f"[{today} {hour:02d}:xx] health slot: health_done={health_done}, force={force}, dry={dry} -> run_health={run_health}")
+
+          should_run = run_health or run_noon_study
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_run={'true' if should_run else 'false'}\n")
+              out.write(f"run_health={'true' if run_health else 'false'}\n")
+              out.write(f"run_noon_study={'true' if run_noon_study else 'false'}\n")
+          PY
+        env:
+          IN_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          IN_FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force_run || false }}
+
+      - name: Install lightweight emoji font
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         run: |
           sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
 
       - name: Set up Python
+        if: ${{ steps.check.outputs.should_run == 'true' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install dependencies & Chromium for cloud HTML card rendering
-        run: |
-          pip install -r requirements.txt
-          playwright install chromium
+      - name: Cache Playwright Chromium browser
+        if: ${{ steps.check.outputs.should_run == 'true' }}
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ hashFiles('requirements.txt') }}
 
+      - name: Install dependencies (full for Health Shorts / lightweight for Noon Study Cards)
+        if: ${{ steps.check.outputs.should_run == 'true' }}
+        run: |
+          if [ "${{ steps.check.outputs.run_health }}" = "true" ]; then
+            pip install -q -r requirements.txt
+          else
+            pip install -q requests playwright
+          fi
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
+
+      # ==================== 早上 05:58｜fu日常 每日健康報 ====================
       - name: Generate today's fu日常 newsletter & 0-cost cloud cute card
+        if: ${{ steps.check.outputs.run_health == 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -91,7 +136,7 @@ jobs:
         run: python scripts/run_daily_newsletter.py --mode generate
 
       - name: Build 9:16 Taiwan child-voice Shorts & upload to YouTube (if configured)
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ steps.check.outputs.run_health == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         continue-on-error: true
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -113,8 +158,8 @@ jobs:
             echo "YT_REFRESH_TOKEN not set; skipping Shorts build & YouTube upload."
           fi
 
-      - name: Commit & push generated card, archive and history
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+      - name: Commit & push generated health card, archive and history
+        if: ${{ steps.check.outputs.run_health == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -129,7 +174,8 @@ jobs:
             echo "No new card, archive or history changes to commit."
           fi
 
-      - name: Send newsletter & cute card to LINE
+      - name: Send health newsletter & cute card to LINE
+        if: ${{ steps.check.outputs.run_health == 'true' }}
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
@@ -139,34 +185,9 @@ jobs:
           ENABLE_IMAGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.enable_image == false) && 'false' || 'true' }}
         run: python scripts/run_daily_newsletter.py --mode send
 
-  publish-noon-study-cards:
-    needs: route
-    if: ${{ needs.route.outputs.run_noon_study == 'true' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install lightweight emoji font
-        run: |
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-color-emoji
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-
-      - name: Install dependencies & Chromium for 3:4 study card rendering
-        run: |
-          pip install -r requirements.txt
-          playwright install chromium
-
+      # ==================== 中午 11:58｜高一食品加工 ＋ 國一全科 ====================
       - name: Generate today's high-school food & junior-high study cards
+        if: ${{ steps.check.outputs.run_noon_study == 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -182,19 +203,23 @@ jobs:
           python scripts/run_daily_junior_study.py --mode generate
 
       - name: Commit & push generated study cards, archives and histories
+        if: ${{ steps.check.outputs.run_noon_study == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add data/food_history.json food_cards/ food_archive/ data/junior_history.json junior_cards/ junior_archive/
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish noon study cards (food + junior) $(TZ=Asia/Taipei date +%Y-%m-%d)"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 4
+            done
           else
             echo "No new study card changes to commit."
           fi
 
       - name: Send high-school food & junior-high study cards to LINE
+        if: ${{ steps.check.outputs.run_noon_study == 'true' }}
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
