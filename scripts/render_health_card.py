@@ -349,8 +349,18 @@ def build_card_html(
     day_label = f"{dt.day:02d}"
 
     safe_header = html.escape(header.replace("・", " · ").strip())
-    safe_title = html.escape(title.replace("・", " · ").strip())
-    safe_tip = html.escape(action_tip.replace("・", " · ").strip())
+    clean_title = title.replace("・", " · ").strip()
+    clean_tip = action_tip.replace("・", " · ").strip()
+    safe_title = html.escape(clean_title)
+    safe_tip = html.escape(clean_tip)
+
+    # 依實際字數動態微調字級＋均衡換行，確保標題與重點絕不爆框、不掉孤字、不壓扁上方插畫
+    t_len = len(clean_title)
+    title_font_px = 52 if t_len <= 14 else (46 if t_len <= 17 else (41 if t_len <= 21 else 36))
+    max_b_len = max((len(re.sub(r"[【】]", "", b).strip()) for b in bullets[:3]), default=14)
+    bullet_font_px = 44 if max_b_len <= 17 else (38 if max_b_len <= 23 else 34)
+    tip_len = len(clean_tip)
+    tip_font_px = 46 if tip_len <= 17 else (40 if tip_len <= 22 else 35)
 
     if art_data_uri:
         art_block = f'<img class="art-img" src="{art_data_uri}" alt="fu日常可愛健康插畫"/>'
@@ -503,10 +513,11 @@ def build_card_html(
       letter-spacing: 1px;
     }}
 
-    /* 中央：大圓角滿版可愛風插圖畫框（保留大比例同時讓位給下方老人友善大字區） */
+    /* 中央：大圓角滿版可愛風插圖畫框（固定不壓扁，確保圖文比例協調） */
     .art-frame {{
       position: relative;
       z-index: 2;
+      flex-shrink: 0;
       width: 100%;
       height: 455px;
       border-radius: 36px;
@@ -536,12 +547,13 @@ def build_card_html(
       gap: 22px;
     }}
     .card-title {{
-      font-size: 52px;
+      font-size: {title_font_px}px;
       font-weight: 900;
       color: #241E1A;
       line-height: 1.24;
       letter-spacing: 0.5px;
       text-align: center;
+      text-wrap: balance;
       padding-bottom: 14px;
       border-bottom: 3px dashed {style['accent_soft']};
     }}
@@ -549,7 +561,7 @@ def build_card_html(
     .bullets {{
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }}
     .bullet-row {{
       display: flex;
@@ -558,12 +570,12 @@ def build_card_html(
     }}
     .bullet-num {{
       flex-shrink: 0;
-      width: 58px;
-      height: 58px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
       background: {style['accent']};
       color: #FFFFFF;
-      font-size: 32px;
+      font-size: 31px;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -571,10 +583,10 @@ def build_card_html(
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.10);
     }}
     .bullet-text {{
-      font-size: 44px;
+      font-size: {bullet_font_px}px;
       font-weight: 800;
       color: #241E1A;
-      line-height: 1.32;
+      line-height: 1.30;
     }}
     .hl {{
       display: inline-block;
@@ -591,7 +603,7 @@ def build_card_html(
       background: {style['highlight_bg']};
       border: 4px solid {style['cal_header']};
       border-radius: 28px;
-      padding: 20px 26px 22px;
+      padding: 18px 26px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -600,16 +612,17 @@ def build_card_html(
       text-align: center;
     }}
     .action-label {{
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 900;
       color: {style['accent']};
       letter-spacing: 2px;
     }}
     .action-main {{
-      font-size: 46px;
+      font-size: {tip_font_px}px;
       font-weight: 900;
       color: #241E1A;
       line-height: 1.28;
+      text-wrap: balance;
     }}
 
     .footer {{

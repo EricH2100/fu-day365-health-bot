@@ -554,6 +554,53 @@ def _parse_json_object(raw: str) -> dict[str, Any]:
         raise
 
 
+def strip_bullet_prefix(text: str) -> str:
+    """移除模型偶爾誤抄的「第 1 條」「1.」「①」「•」等冗餘前綴（圖卡已有圓形編號）。"""
+    s = text.strip()
+    s = re.sub(r"^(?:第\s*[1-3一二三]\s*[條點項]\s*[:：\-－、]?\s*|[1-3①②③][\.\、:：\)\s]+|[•・\-–—]\s*)", "", s)
+    return s.strip()
+
+
+def smart_fit_sentence(
+    client: genai.Client | None,
+    text: str,
+    *,
+    max_len: int,
+    label: str,
+) -> str:
+    """絕不盲目硬截字元！超長時優先請雲端模型改寫成完整精煉短句，其次才按標點完整截斷。"""
+    s = normalize_taiwan_zh(re.sub(r"\s+", " ", text or "").strip())
+    if len(s) <= max_len:
+        return s
+
+    # 1. 優先請免費 70B 改寫為不超字數的完整自然台灣短句
+    try:
+        shorten_prompt = (
+            f"請把下面這句「{label}」精簡改寫成 **不超過 {max_len} 個字** 的完整、自然、有吸引力的台灣繁體中文短句"
+            f"（保留原本最重要的關鍵字或數字，絕不可斷詞或只留半句，只輸出改寫後的純文字，不要加引號或任何解釋）：\n{s}"
+        )
+        rewritten = normalize_taiwan_zh(call_free_text_llm(client, "", shorten_prompt)).strip().strip("「」『』\"'")
+        rewritten = re.sub(r"\s+", " ", rewritten).strip()
+        if label == "今日小行動":
+            rewritten = re.sub(r"[【】]", "", rewritten).strip()
+        if 4 <= len(rewritten) <= max_len:
+            return rewritten
+        if len(rewritten) < len(s) and len(rewritten) >= 4:
+            s = rewritten
+    except Exception:
+        pass
+
+    # 2. 若仍略長，僅在完整子句標點處截斷（絕不切在詞彙中間或留逗號尾巴）
+    if len(s) > max_len:
+        for sep in ("！", "？", "。", "，", "、", "：", " "):
+            idx = s.rfind(sep, 0, max_len + 1)
+            if idx >= max(6, max_len // 2):
+                candidate = s[: idx + (1 if sep in {"！", "？"} else 0)].rstrip("，、：: ")
+                if len(candidate) <= max_len:
+                    return candidate
+    return s
+
+
 def extract_card_metadata(
     client: genai.Client | None,
     article_text: str,
@@ -563,21 +610,21 @@ def extract_card_metadata(
     """提煉可愛圖卡的大字標題、3 條自然順口的台灣白話重點（發現→原因→做法）、今日小行動與繪本英文場景。"""
     prompt = f"""請根據以下「fu日常」今日健康日報，產出「3:4 可愛風健康圖卡」所需的 JSON（只輸出純 JSON 物件，不要加任何說明或 ```json）：
 {{
-  "title": "10～15 字以內高點擊、有反差感或具體痛點的台灣繁中主標題（必須帶具體物件、反常識、數字或警示，例如『別再用熱水洗臉！皮膚好菌正流失』、『養狗竟讓心血管風險大降』；嚴禁平淡口號如『某某健康輕鬆保養』『健康皮膚從今天開始』）",
+  "title": "嚴格控制在 9～14 字以內的完整高點擊台灣繁中主標題（一行就能排滿不換行、必須帶反差／具體物件／數字或警示，例如『感恩竟能降9%死亡率』『別用熱水洗臉！好菌正流失』；絕不可超過 14 字，也不要用平淡口號）",
   "bullets": [
-    "第 1 條【關鍵發現】（12～18 字，必須是有動詞、唸起來自然流暢的台灣白話短句，並用【】框出 1 個關鍵詞）",
-    "第 2 條【背後原因】（12～18 字，同樣是自然完整白話短句，用【】框出 1 個關鍵詞）",
-    "第 3 條【生活做法】（12～18 字，具體好執行、像跟長輩說話的自然短句，用【】框出 1 個關鍵詞）"
+    "11～16 字以內自然台灣白話短句（寫關鍵發現，用【】框出 1 個關鍵詞，前面絕對不要寫『第1條』）",
+    "11～16 字以內自然台灣白話短句（寫背後原因，用【】框出 1 個關鍵詞，前面絕對不要寫『第2條』）",
+    "11～16 字以內自然台灣白話短句（寫生活做法，用【】框出 1 個關鍵詞，前面絕對不要寫『第3條』）"
   ],
-  "action_tip": "12～18 字以內親切自然的一句具體行動（不要加【】括號，例如：今晚洗澡水溫別太燙，洗完馬上擦乳液）",
+  "action_tip": "嚴格控制在 10～16 字以內的完整一句具體行動（不要加【】括號，例如：今晚睡前寫下一件感恩小事）",
   "scene_prompt": "One cheerful English sentence describing a cute, warm Japanese picture-book illustration matching today's specific health topic, featuring an adorable chubby glowing golden mitochondrion character with happy smiling eyes and cute daily-life props. Strictly NO text."
 }}
 
-【極重要：標題吸睛度與重點順口度正反例（務必遵守）】
-- ❌ 嚴禁平淡沒點擊慾的標題：「健康皮膚從今天開始」、「腦部健康輕鬆保養」、「超慢跑促進肌肉新生」、「均衡飲食輕鬆健康」
-- ✅ 高點擊標題示範：「別再用熱水洗臉！好菌正在流失」、「養狗竟讓心血管風險大降」、「常吃這類保健品，記憶退化竟快 25%」
-- ❌ 嚴禁機翻名詞堆疊（念起來卡住）：「地骨皮研究【181種化合物】」、「化合物【抗氧化】作用」、「食用富含【多酚】食物」
-- ✅ 正確重點示範（自然順口像台灣人說話）：「皮膚表面有【隱形好菌】默默守護」、「過度清潔容易【洗掉天然保護層】」、「洗澡水溫【別太燙】才能鎖住水分」
+【極重要：字數上限與順口度正反例（務必遵守）】
+- ❌ 嚴禁超長會被切斷的標題：「感恩降低9%死亡率！心血管疾病不再恐懼」（19字太長）、「老化腸道細菌竟干擾大腦通訊？記憶力受損」（20字太長）
+- ✅ 滿分精煉標題（10～14字）：「感恩竟讓死亡率直降9%！」、「老化腸道菌正偷走記憶力！」、「養狗竟讓心血管風險大降」
+- ❌ 嚴禁在 bullets 開頭寫「第 1 條」「第 2 條」「第 3 條」或超過 18 字長句
+- ✅ 滿分順口重點（11～16字）：「每天懷抱【感恩】能降低心血管風險」、「減少體內【發炎反應】血壓更平穩」、「睡前寫下【一件好事】放鬆自律神經」
 
 今日健康日報：
 {article_text[:2500]}
@@ -585,23 +632,34 @@ def extract_card_metadata(
     try:
         raw = call_free_text_llm(client, "", prompt)
         data = _parse_json_object(raw)
-        bullets = [normalize_taiwan_zh(str(b).strip()) for b in data.get("bullets", []) if str(b).strip()][:3]
+        raw_bullets = [
+            strip_bullet_prefix(normalize_taiwan_zh(str(b).strip()))
+            for b in data.get("bullets", [])
+            if str(b).strip()
+        ][:3]
+        bullets = [
+            smart_fit_sentence(client, b, max_len=20, label="圖卡重點")
+            for b in raw_bullets
+            if b
+        ]
         raw_tip = normalize_taiwan_zh(re.sub(r"[【】]", "", str(data.get("action_tip") or "")).strip())
-        raw_title = normalize_taiwan_zh(str(data.get("title") or fallback_title).strip())[:18]
+        clean_tip = smart_fit_sentence(client, raw_tip or "今天飯後輕鬆散步 15 分鐘幫助代謝", max_len=18, label="今日小行動")
+        raw_title = normalize_taiwan_zh(str(data.get("title") or fallback_title).strip())
+        clean_title = smart_fit_sentence(client, raw_title, max_len=15, label="圖卡主標題")
         return {
-            "title": raw_title,
+            "title": clean_title,
             "bullets": bullets or [
                 "跟著今日新知，幫細胞【充飽好元氣】",
                 "三餐多吃【原型食物】營養均衡少負擔",
                 "飯後起身【溫和散步】維持代謝好體力",
             ],
-            "action_tip": (raw_tip or "今天飯後輕鬆散步 15 分鐘幫助代謝")[:22],
+            "action_tip": clean_tip,
             "scene_prompt": str(data.get("scene_prompt") or theme["default_scene"]).strip(),
         }
     except Exception as exc:
         print(f"⚠️ 提煉圖卡摘要失敗，改用預設欄位：{exc}", file=sys.stderr)
         return {
-            "title": normalize_taiwan_zh(fallback_title)[:18],
+            "title": smart_fit_sentence(None, normalize_taiwan_zh(fallback_title), max_len=15, label="圖卡主標題"),
             "bullets": [
                 "跟著今日新知，幫細胞【充飽好元氣】",
                 "三餐多吃【原型食物】營養均衡少負擔",

@@ -172,7 +172,13 @@ LINE 版型 B 早安報：
                 ]:
                     sub = sub.replace(src, dst)
                     sp = sp.replace(src, dst)
-                sub = sub[:20]
+                sub = sub.strip()
+                if len(sub) > 22:
+                    for sep in ("！", "？", "。", "，", "、", " "):
+                        cut = sub.rfind(sep, 0, 23)
+                        if cut >= 10:
+                            sub = sub[: cut + (1 if sep in {"！", "？"} else 0)].rstrip("，、 ")
+                            break
                 if len(sp) >= 16:
                     cleaned.append({"subtitle": sub, "speech": sp})
             if len(cleaned) == 4:
@@ -284,9 +290,21 @@ def build_shorts_ui_html(
     dt = datetime.strptime(date_str, "%Y-%m-%d")
     style = WEEKDAY_STYLES.get(weekday_idx, WEEKDAY_STYLES[1])
     safe_header = html.escape(header.replace("・", " · ").strip())
-    safe_title = html.escape(title.replace("・", " · ").strip())
-    safe_tip = html.escape(action_tip.replace("・", " · ").strip())
-    safe_sub = html.escape(subtitle_text.strip())
+    clean_title = title.replace("・", " · ").strip()
+    clean_tip = action_tip.replace("・", " · ").strip()
+    clean_sub = subtitle_text.strip()
+    safe_title = html.escape(clean_title)
+    safe_tip = html.escape(clean_tip)
+    safe_sub = html.escape(clean_sub)
+
+    t_len = len(clean_title)
+    title_font_px = 52 if t_len <= 14 else (46 if t_len <= 17 else (41 if t_len <= 21 else 36))
+    max_b_len = max((len(re.sub(r"[【】]", "", b).strip()) for b in bullets[:3]), default=14)
+    bullet_font_px = 42 if max_b_len <= 17 else (37 if max_b_len <= 23 else 33)
+    tip_len = len(clean_tip)
+    tip_font_px = 44 if tip_len <= 17 else (38 if tip_len <= 22 else 34)
+    sub_len = len(clean_sub)
+    sub_font_px = 46 if sub_len <= 15 else (40 if sub_len <= 20 else 36)
 
     bullet_html_list = []
     for idx, b in enumerate(bullets[:3], start=1):
@@ -344,43 +362,43 @@ def build_shorts_ui_html(
       padding: 13px 30px; border-radius: 999px; font-size: 31px; font-weight: 800; letter-spacing: 1px;
     }}
     .art-slot {{
-      position: relative; z-index: 2; width: 976px; height: 612px; margin: 22px auto 22px;
+      position: relative; z-index: 2; flex-shrink: 0; width: 976px; height: 612px; margin: 22px auto 22px;
       border-radius: 42px; background: #FFF9EE; border: 6px solid rgba(255,255,255,0.96);
       box-shadow: 0 20px 46px rgba(105,82,54,0.13);
     }}
     .info-card {{
       position: relative; z-index: 2; background: rgba(255,255,255,0.96); border-radius: 40px;
-      padding: 34px 36px 30px; box-shadow: 0 16px 36px rgba(105,82,54,0.09);
-      display: flex; flex-direction: column; gap: 18px;
+      padding: 32px 36px 28px; box-shadow: 0 16px 36px rgba(105,82,54,0.09);
+      display: flex; flex-direction: column; gap: 16px;
     }}
     .card-title {{
-      font-size: 52px; font-weight: 900; color: #241E1A; line-height: 1.24; text-align: center;
-      padding-bottom: 14px; border-bottom: 3px dashed {style['accent_soft']};
+      font-size: {title_font_px}px; font-weight: 900; color: #241E1A; line-height: 1.24; text-align: center;
+      text-wrap: balance; padding-bottom: 14px; border-bottom: 3px dashed {style['accent_soft']};
     }}
     .bullets {{ display: flex; flex-direction: column; gap: 12px; }}
     .bullet-row {{ display: flex; align-items: center; gap: 18px; padding: 12px 16px; border-radius: 24px; border: 3px solid transparent; }}
     .bullet-row.active {{ background: #FFF7EE; border-color: {style['cal_header']}; box-shadow: 0 8px 20px rgba(217,117,67,0.14); }}
     .bullet-row.dim {{ opacity: 0.48; }}
     .bullet-num {{
-      flex-shrink: 0; width: 58px; height: 58px; border-radius: 50%; background: {style['accent']}; color: #FFFFFF;
-      font-size: 32px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: {style['accent']}; color: #FFFFFF;
+      font-size: 31px; font-weight: 900; display: flex; align-items: center; justify-content: center;
     }}
-    .bullet-text {{ font-size: 43px; font-weight: 800; color: #241E1A; line-height: 1.3; }}
+    .bullet-text {{ font-size: {bullet_font_px}px; font-weight: 800; color: #241E1A; line-height: 1.3; }}
     .hl {{
       display: inline-block; background: {style['highlight_bg']}; color: {style['highlight_text']};
       padding: 2px 12px; border-radius: 14px; font-weight: 900; margin: 0 2px;
     }}
     .action-bar {{
-      background: {style['highlight_bg']}; border-radius: 28px; padding: 18px 24px 20px; text-align: center;
+      background: {style['highlight_bg']}; border-radius: 28px; padding: 16px 24px 18px; text-align: center;
       border: 4px solid {style['cal_header']}; display: flex; flex-direction: column; gap: 6px;
     }}
     .action-bar.active {{ border-color: {style['accent']}; box-shadow: 0 10px 24px rgba(217,117,67,0.22); }}
-    .action-label {{ font-size: 28px; font-weight: 900; color: {style['accent']}; letter-spacing: 2px; }}
-    .action-main {{ font-size: 44px; font-weight: 900; color: #241E1A; line-height: 1.26; }}
+    .action-label {{ font-size: 27px; font-weight: 900; color: {style['accent']}; letter-spacing: 2px; }}
+    .action-main {{ font-size: {tip_font_px}px; font-weight: 900; color: #241E1A; line-height: 1.26; text-wrap: balance; }}
     .subtitle-pill {{
-      position: relative; z-index: 2; margin-top: 22px; background: rgba(42,34,28,0.92); color: #FFFDF8;
-      border-radius: 30px; padding: 24px 32px; text-align: center; font-size: 46px; font-weight: 900;
-      letter-spacing: 1px; line-height: 1.32; box-shadow: 0 14px 30px rgba(42,34,28,0.22);
+      position: relative; z-index: 2; margin-top: 20px; background: rgba(42,34,28,0.92); color: #FFFDF8;
+      border-radius: 30px; padding: 22px 30px; text-align: center; font-size: {sub_font_px}px; font-weight: 900;
+      letter-spacing: 1px; line-height: 1.32; text-wrap: balance; box-shadow: 0 14px 30px rgba(42,34,28,0.22);
     }}
     .footer {{
       position: relative; z-index: 2; margin-top: auto; text-align: center;
