@@ -139,6 +139,7 @@ def generate_cloud_narration_script(payload: dict[str, Any]) -> dict[str, Any]:
                 continue
             sub = normalize_taiwan_finance_zh(str(item.get("subtitle") or defaults["beats"][idx]["subtitle"]).strip())
             sp = normalize_taiwan_finance_zh(str(item.get("speech") or defaults["beats"][idx]["speech"]).strip())
+            sp = re.sub(r"^(?:第\s*[\d\.一二三四]+\s*[幕秒段節步]\s*[：:、，,\-\s]*)+", "", sp).strip()
             if idx == 0:
                 sp = strip_banned_opening(sp)
             if len(sp) >= 10:
@@ -196,10 +197,10 @@ def generate_cloud_narration_script(payload: dict[str, Any]) -> dict[str, Any]:
     "One English sentence for Scene 3 (action/peace of mind): cute warm Japanese picture-book illustration featuring a happy golden piggy bank checking a cozy ledger notebook or watering a growing money sprout in sunny morning light. Strictly NO text, NO numbers."
   ],
   "beats": [
-    {{"subtitle": "10～15字痛點鉤子大字幕（完整句不截斷）", "speech": "第1幕（20～28字）：0.1秒直接拋反常識數字或荷包危機問句，禁說早安"}},
-    {{"subtitle": "10～15字數據亮點大字幕（完整句）", "speech": "第2幕（24～32字）：揭露真實研究／數據細節或一般人常踩的坑（不重複上幕數字）"}},
-    {{"subtitle": "10～15字白話比喻大字幕（完整句）", "speech": "第3幕（24～32字）：用一句台灣人秒懂的生活比喻講清楚背後原理"}},
-    {{"subtitle": "10～15字行動與投票大字幕（完整句）", "speech": "第4幕（24～32字）：給出具體 1 個小行動＋1秒二選一數字投票（留言打 1 或 2）"}}
+    {{"subtitle": "10～15字痛點鉤子大字幕（完整句不截斷）", "speech": "20～28字自然口語開場：直接拋反常識數字或荷包危機問句，禁說早安、禁寫段號標籤"}},
+    {{"subtitle": "10～15字數據亮點大字幕（完整句）", "speech": "24～32字自然口語：揭露真實研究／數據細節或一般人常踩的坑（不重複上段數字，禁寫段號標籤）"}},
+    {{"subtitle": "10～15字白話比喻大字幕（完整句）", "speech": "24～32字自然口語：用一句台灣人秒懂的生活比喻講清楚背後原理（禁寫段號標籤）"}},
+    {{"subtitle": "10～15字行動與投票大字幕（完整句）", "speech": "24～32字自然口語：給出具體 1 個小行動＋1秒二選一數字投票（留言打 1 或 2，禁寫段號標籤）"}}
   ]
 }}
 

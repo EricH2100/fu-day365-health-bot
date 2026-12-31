@@ -1036,10 +1036,10 @@ def generate_daily_finance_bundle(
   "shorts_hook_badge": "4～8 字頂部衝擊標籤（帶 1 個 emoji 與數字／痛點，例：⚡ 4% 提領紅線）",
   "shorts_poll_cta": "12～18 字二選一留言投票條（例：💬 留言打 1 定存｜打 2 ETF）",
   "shorts_beats": [
-    {{"subtitle": "10～15字痛點鉤子大字幕", "speech": "第1幕（20～28字）：第0.1秒直接拋痛點數字或荷包問句，嚴禁說早安或品牌名"}},
-    {{"subtitle": "10～15字數據亮點大字幕", "speech": "第2幕（24～32字）：揭露真實數據細節或常見盲點（不重複上幕數字）"}},
-    {{"subtitle": "10～15字白話比喻大字幕", "speech": "第3幕（24～32字）：用一句台灣人秒懂的生活比喻講清原理"}},
-    {{"subtitle": "10～15字行動與投票大字幕", "speech": "第4幕（24～32字）：給出1個具體小行動＋1秒二選一數字投票（留言打1或2）"}}
+    {{"subtitle": "10～15字痛點鉤子大字幕", "speech": "20～28字自然口語開場：直接拋痛點數字或荷包問句，嚴禁說早安、品牌名，也嚴禁寫出『第1幕』『第0.1秒』等標籤"}},
+    {{"subtitle": "10～15字數據亮點大字幕", "speech": "24～32字自然口語：揭露真實數據細節或常見盲點（不重複上段數字，禁寫段號標籤）"}},
+    {{"subtitle": "10～15字白話比喻大字幕", "speech": "24～32字自然口語：用一句台灣人秒懂的生活比喻講清原理（禁寫段號標籤）"}},
+    {{"subtitle": "10～15字行動與投票大字幕", "speech": "24～32字自然口語：給出1個具體小行動＋1秒二選一數字投票（留言打1或2，禁寫段號標籤）"}}
   ]
 }}
 
@@ -1128,6 +1128,7 @@ def generate_daily_finance_bundle(
                 continue
             sub = normalize_taiwan_finance_zh(str(item.get("subtitle") or "").strip())
             sp = normalize_taiwan_finance_zh(str(item.get("speech") or "").strip())
+            sp = re.sub(r"^(?:第\s*[\d\.一二三四]+\s*[幕秒段節步]\s*[：:、，,\-\s]*)+", "", sp).strip()
             if idx == 0:
                 sp = _strip_shorts_greeting(sp)
             sub = fit_complete_text(re.sub(r"[【】*#]", "", sub), target_max=18, hard_max=22, kind_label="短片字幕")
