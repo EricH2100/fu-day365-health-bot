@@ -628,8 +628,43 @@ def call_cloudflare_free_llm(
     raise RuntimeError(f"Cloudflare 文字模型回傳異常：{str(result)[:200]}")
 
 
+def call_github_models_free_llm(system_instruction: str, user_prompt: str, max_tokens: int = 2000) -> str:
+    """使用 GitHub Actions 內建 GITHUB_TOKEN（需 permissions: models: read）呼叫 0 元 GitHub Models（免新金鑰）。"""
+    token = (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
+    if not token:
+        raise RuntimeError("未設定 GITHUB_TOKEN，無法使用 GitHub Models 免費備援。")
+    messages = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": user_prompt})
+    last_err: Exception | None = None
+    for model_id in ("openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct"):
+        try:
+            resp = requests.post(
+                "https://models.github.ai/inference/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json",
+                },
+                json={"model": model_id, "messages": messages, "max_tokens": max_tokens},
+                timeout=75,
+            )
+            resp.raise_for_status()
+            choices = resp.json().get("choices") or []
+            if choices:
+                text = str(choices[0].get("message", {}).get("content") or "").strip()
+                if text:
+                    print(f"✅ 已透過免費 GitHub Models ({model_id}) 完成文案生成！", flush=True)
+                    return text
+        except Exception as exc:
+            last_err = exc
+            print(f"⚠️ GitHub Models ({model_id}) 暫時不可用：{exc}", file=sys.stderr)
+    raise RuntimeError(f"GitHub Models 備援失敗：{last_err}")
+
+
 def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str, max_tokens: int = 1600) -> str:
-    """預設優先 Cloudflare Workers AI 免費 70B（必要時自動嘗試輕量 8B，全帳號配額耗盡時秒跳）；異常回退 Gemini。"""
+    """預設優先 Cloudflare Workers AI 免費 70B → 自動切換免費 GitHub Models（免新 Key）→ 最後回退 Gemini。"""
     cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
     cf_err: Exception | None = None
     if cf_ready:
@@ -642,6 +677,14 @@ def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str, m
                 if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
                     break
 
+    gh_err: Exception | None = None
+    if (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+        try:
+            return call_github_models_free_llm(system_instruction, user_prompt, max_tokens=max_tokens)
+        except Exception as exc:
+            gh_err = exc
+            print(f"⚠️ GitHub Models 免費備援失敗：{exc}", file=sys.stderr)
+
     if client is not None:
         kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
         if system_instruction:
@@ -651,7 +694,7 @@ def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str, m
         if text:
             return text
 
-    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}）。")
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; GitHub Models: {gh_err}）。")
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -1201,8 +1244,9 @@ def run_generate() -> None:
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
-    if not api_key and not cf_ready:
-        raise RuntimeError("請至少設定 Cloudflare Workers AI（CF_ACCOUNT_ID / CF_API_TOKEN）或 GEMINI_API_KEY。")
+    gh_ready = bool((os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip())
+    if not api_key and not cf_ready and not gh_ready:
+        raise RuntimeError("請至少設定 Cloudflare Workers AI、GITHUB_TOKEN（GitHub Models）或 GEMINI_API_KEY。")
 
     used_urls = {
         url

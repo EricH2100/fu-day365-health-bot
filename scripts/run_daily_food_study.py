@@ -374,8 +374,37 @@ def call_gemini_rest_json(system_instruction: str, user_prompt: str) -> str:
     raise RuntimeError(f"Gemini REST 呼叫失敗：{last_err}")
 
 
+def call_github_models_free_llm(system_instruction: str, user_prompt: str) -> str:
+    token = (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
+    if not token:
+        raise RuntimeError("未設定 GITHUB_TOKEN。")
+    messages = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": user_prompt})
+    last_err: Exception | None = None
+    for model_id in ("openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct"):
+        try:
+            r = requests.post(
+                "https://models.github.ai/inference/chat/completions",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
+                json={"model": model_id, "messages": messages, "max_tokens": 2000},
+                timeout=75,
+            )
+            r.raise_for_status()
+            choices = r.json().get("choices") or []
+            if choices:
+                txt = str(choices[0].get("message", {}).get("content") or "").strip()
+                if txt:
+                    print(f"✅ 已透過免費 GitHub Models ({model_id}) 生成食品加工小知識！", flush=True)
+                    return txt
+        except Exception as exc:
+            last_err = exc
+    raise RuntimeError(f"GitHub Models 失敗：{last_err}")
+
+
 def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str) -> str:
-    """優先使用 Cloudflare 免費模型（必要時自動降級輕量 8B，配額滿秒跳不空轉）；異常再回退 Gemini。"""
+    """優先 Cloudflare → 免費 GitHub Models（免新 Key）→ Gemini。"""
     cf_err: Exception | None = None
     if os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip():
         models = [CF_TEXT_MODEL] if CF_TEXT_MODEL == CF_LIGHT_MODEL else [CF_TEXT_MODEL, CF_LIGHT_MODEL]
@@ -385,13 +414,21 @@ def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str) -
             except Exception as exc:
                 cf_err = exc
                 print(f"⚠️ Cloudflare 模型 {cf_model} 暫時不可用：{exc}", file=sys.stderr)
-                if "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
+                if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
                     break
+
+    gh_err: Exception | None = None
+    if (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+        try:
+            return call_github_models_free_llm(system_instruction, user_prompt)
+        except Exception as exc:
+            gh_err = exc
+            print(f"⚠️ GitHub Models 備援失敗：{exc}", file=sys.stderr)
 
     if os.getenv("GEMINI_API_KEY", "").strip():
         return call_gemini_rest_json(system_instruction, user_prompt)
 
-    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}）。")
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; GitHub Models: {gh_err}）。")
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
