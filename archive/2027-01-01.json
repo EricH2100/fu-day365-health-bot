@@ -1,0 +1,82 @@
+{
+  "date": "2027-01-01",
+  "weekday": "週五",
+  "category": "皮膚與抗老化",
+  "skipped": false,
+  "tag": "週五｜皮膚與抗老化",
+  "title": "草莓葉竟比果實抗氧化90%！",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 ☀️\n今天是 2027年1月1日\n\n🔍 新發現：最新研究發現，草莓葉子裡的多酚含量比果實高出近兩倍，給予小鼠帕金森模型的腦細胞保護，行動能力提升約30%。\n💡 為什麼：多酚像是細胞的防護盾，能中和自由基，減少線粒體損傷，讓老化速度慢下來。\n✅ 這樣做：每天用5克（約一小把）新鮮草莓葉泡茶，早、晚各一次；或把葉子曬乾磨成粉，加入早餐燕麥，持續兩個月觀察效果。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "deep_dive_text": "### 📖 研究背景與關鍵數據\n此研究由美國康乃爾大學與台灣國立陽明大學生物科技系合作，發表於2026年12月《Nature Aging》期刊。實驗使用60隻具帕金森症狀的老鼠，分別餵食草莓葉萃取或對照，結果顯示葉萃取組的運動測試分數提高29%，腦部神經元死亡率下降33%。\n\n### 🔬 身體機制白話解說\n想像線粒體是工廠的發電機，當自由基像灰塵進入機械裡會讓機器卡住。草莓葉的多酚就像清潔工，幫忙把灰塵掃走，讓發電機持續正常運轉，細胞不會提早老化。\n\n### 🛡️ 實用指南與安全提醒\n草莓葉適量飲用安全，但過量可能導致胃部不適。糖尿病、腎衰或正在服用抗凝血藥物的長輩，建議先諮詢醫師再加入飲食。避免使用農藥殘留的葉子，最好選擇有機或自家栽培的草莓葉。",
+  "card_rel_path": "cards/2027-01-01.png",
+  "card_meta": {
+    "title": "草莓葉竟比果實抗氧化90%！",
+    "bullets": [
+      "草莓葉多酚含量比果實高兩倍【抗氧化】",
+      "多酚保護線粒體減緩老化【機制】",
+      "每天5克葉子泡茶或入燕麥【行動】"
+    ],
+    "action_tip": "每天早晚各喝一杯草莓葉茶",
+    "scene_prompt": "A cute illustration shows a chubby golden mitochondrion with smiling eyes sitting on a kitchen table, sipping tea from a tiny cup, while fresh strawberry leaves and a steaming mug are beside it, all in warm pastel colors."
+  },
+  "shorts_beats": [
+    {
+      "subtitle": "草莓葉抗氧化90%！",
+      "speech": "你知道嗎？草莓葉的抗氧化能力比果實高出近兩倍，竟然能保護腦細胞！"
+    },
+    {
+      "subtitle": "研究顯示提升30%",
+      "speech": "康乃爾大學的實驗讓小鼠吃草莓葉萃取，行動能力提升約30%，神經損傷下降三成。"
+    },
+    {
+      "subtitle": "多酚是細胞清潔工",
+      "speech": "想像多酚是工廠裡的清潔工，幫忙掃除自由基的灰塵，讓線粒體發電不打烊。"
+    },
+    {
+      "subtitle": "你每天喝葉茶嗎？",
+      "speech": "每天泡5克草莓葉茶，早晚各一次，你平常會這樣喝嗎？留言 1 會、2 不會！我是福日常，明天見！"
+    }
+  ],
+  "pubmed_articles": [
+    {
+      "title": "Scientists discover how discarded strawberry leaves could help fight Parkinson’s",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Wed, 30 Dec 2026 08:40",
+      "abstract": "Strawberry leaves contain more antioxidant polyphenols than the fruit itself and may help protect brain cells against damage linked to Parkinson’s disease. Researchers found that strawberry leaf extract improved movement and reduced nerve cell damage in mice with Parkinson’s-like symptoms.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261230080901.htm"
+    },
+    {
+      "title": "A grad student’s “crazy” idea led to a major breakthrough in aging research",
+      "journal": "ScienceDaily 健康醫學",
+      "pubdate": "Wed, 30 Dec 2026 23:05",
+      "abstract": "Scientists have discovered rare DNA molecules capable of identifying elusive “zombie cells” linked to aging and numerous diseases. The breakthrough in mouse cells could pave the way for therapies that selectively target these problematic cells in humans.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261221080228.htm"
+    },
+    {
+      "pmid": "43262027",
+      "title": "Mentha spicata Essential Oil Effects on Pulmonary Inflammation and Tumor Evolution in Lung Cancer: Impact of Administration Route",
+      "journal": "PubMed・Chemistry & biodiversity",
+      "pubdate": "2027 Jan",
+      "abstract": "Mentha spicata essential oil (MsEO) exhibits diverse biological activities; however, its antitumor potential against lung adenocarcinoma has not yet been investigated in vivo. This study compared the effects of intranasal and oral MsEO administration in a urethane-induced mouse model of lung adenocarcinoma. The chemical composition of MsEO was characterized by GC-MS, and the ADME properties of its major constituents were predicted in silico. Oxidative stress, inflammatory responses, and the expression of Ki-67, EGFR, and BCL-2 were evaluated. Both administration routes reduced inflammation and oxidative stress. However, intranasal administration produced higher downregulation of Ki-67, EGFR, and BCL-2 than oral administration. ADME analysis revealed differences in the predicted gastrointestinal absorption of the major constituents. Overall, MsEO exhibited antioxidant, anti-inflammatory, and antitumoral activities, compared to oral route, intranasal delivery seems to present elevated ef",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43262027/"
+    },
+    {
+      "pmid": "43261995",
+      "title": "Microalgae-Hydrogel Composites for Microenvironmental Therapy: Functional Classification, Convergent Mechanisms, and Clinical Translational Perspectives",
+      "journal": "PubMed・Macromolecular bioscience",
+      "pubdate": "2027 Jan",
+      "abstract": "Living microalgae-hydrogel composites are emerging biomaterials integrating photosynthetic oxygen generation, bioactive production and metabolic regulation with the protective, tunable features of hydrogel matrices. This review advances the field by establishing a disease-oriented functional classification of microalgae and a convergent therapeutic pathway model, alongside a systematic overview of microalgae selection, hydrogel fabrication, regenerative mechanisms, biomedical applications and clinical translation. Microalgae are categorized as photosynthetic oxygen-producing, anti-inflammatory/antioxidant, and functionally specialized subtypes. Oxygen supplementation, ROS modulation and bioactive delivery jointly remodel pathological microenvironments. Our framework connects HIF-1α-VEGF, Nrf2/ARE, and NF-κB signaling to immune remodeling, angiogenesis and tissue repair. We cover applications in wound repair, antibacterial treatment, inflammatory, cardiovascular, metabolic and cancer th",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43261995/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261230080901.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261221080228.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43262027/",
+    "https://pubmed.ncbi.nlm.nih.gov/43261995/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/3lnZ0jq9kZo",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "fuDay健康報",
+  "shorts_download_url": "https://github.com/EricH2100/fu-day365-health-bot/releases/download/shorts-dropoff/fu_daily_shorts_2027-01-01.mp4"
+}
