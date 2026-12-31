@@ -97,9 +97,9 @@ def call_groq_free_llm(
     system_instruction: str,
     user_prompt: str,
     *,
-    max_tokens: int = 2200,
+    max_tokens: int = 2400,
 ) -> str:
-    """使用 Groq 免費層（0 元免綁卡，Llama 3.3 70B）作為 Cloudflare 配額耗盡時的自動備援。"""
+    """使用 Groq 免費層（0 元免綁卡，消耗 0 Cloudflare Neurons）優先撰寫文案與 JSON。"""
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("未設定 GROQ_API_KEY。")
@@ -107,26 +107,39 @@ def call_groq_free_llm(
     if system_instruction:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
+    effective_max = max(max_tokens, 3200)
     last_err: Exception | None = None
-    for model_id in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+    model_specs: list[tuple[str, dict[str, Any]]] = [
+        ("openai/gpt-oss-120b", {"reasoning_effort": "low"}),
+        ("qwen/qwen3.8-27b", {}),
+        ("openai/gpt-oss-20b", {"reasoning_effort": "low"}),
+    ]
+    for model_id, extra in model_specs:
         try:
+            body: dict[str, Any] = {
+                "model": model_id,
+                "messages": messages,
+                "max_tokens": effective_max,
+                **extra,
+            }
             resp = requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={"model": model_id, "messages": messages, "max_tokens": max_tokens},
-                timeout=60,
+                json=body,
+                timeout=75,
             )
             resp.raise_for_status()
             choices = resp.json().get("choices") or []
             if choices:
-                text = str(choices[0].get("message", {}).get("content") or "").strip()
+                raw_txt = str(choices[0].get("message", {}).get("content") or "")
+                text = re.sub(r"<think>[\s\S]*?</think>", "", raw_txt).strip()
                 if text:
-                    print(f"✅ 已透過免費 Groq ({model_id}) 完成文案生成！", flush=True)
+                    print(f"✅ 已透過免費 Groq ({model_id}) 完成文案生成（消耗 0 Cloudflare Neurons）！", flush=True)
                     return text
         except Exception as exc:
             last_err = exc
             print(f"⚠️ Groq ({model_id}) 暫時不可用：{exc}", file=sys.stderr)
-    raise RuntimeError(f"Groq 備援失敗：{last_err}")
+    raise RuntimeError(f"Groq 呼叫失敗：{last_err}")
 
 
 def call_free_text_llm(
@@ -136,7 +149,15 @@ def call_free_text_llm(
     *,
     max_tokens: int = 1600,
 ) -> str:
-    """預設優先 Cloudflare 免費 70B → 自動切換 Groq 免費 70B → 最後回退 Gemini。"""
+    """預設優先免費 Groq（把 Cloudflare 10,000 Neurons 專留給每日 Flux 插畫）→ 自動切換 Cloudflare → 最後回退 Gemini。"""
+    groq_err: Exception | None = None
+    if os.getenv("GROQ_API_KEY", "").strip():
+        try:
+            return call_groq_free_llm(system_instruction, user_prompt, max_tokens=max_tokens)
+        except Exception as exc:
+            groq_err = exc
+            print(f"⚠️ Groq 免費通道暫時異常，自動切換 Cloudflare：{exc}", file=sys.stderr)
+
     cf_ready = bool(os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip())
     cf_err: Exception | None = None
     if cf_ready:
@@ -149,14 +170,6 @@ def call_free_text_llm(
                 if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
                     break
 
-    groq_err: Exception | None = None
-    if os.getenv("GROQ_API_KEY", "").strip():
-        try:
-            return call_groq_free_llm(system_instruction, user_prompt, max_tokens=max_tokens)
-        except Exception as exc:
-            groq_err = exc
-            print(f"⚠️ Groq 免費備援失敗：{exc}", file=sys.stderr)
-
     if client is not None:
         kwargs: dict[str, Any] = {"model": TEXT_MODEL, "input": user_prompt}
         if system_instruction:
@@ -166,7 +179,7 @@ def call_free_text_llm(
         if text:
             return text
 
-    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; Groq: {groq_err}）。")
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Groq: {groq_err}; Cloudflare: {cf_err}）。")
 
 WEEKDAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
 

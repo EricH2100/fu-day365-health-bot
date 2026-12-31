@@ -383,28 +383,43 @@ def call_groq_free_llm(system_instruction: str, user_prompt: str) -> str:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
     last_err: Exception | None = None
-    for model_id in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+    model_specs: list[tuple[str, dict[str, Any]]] = [
+        ("openai/gpt-oss-120b", {"reasoning_effort": "low"}),
+        ("qwen/qwen3.8-27b", {}),
+        ("openai/gpt-oss-20b", {"reasoning_effort": "low"}),
+    ]
+    for model_id, extra in model_specs:
         try:
             r = requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={"model": model_id, "messages": messages, "max_tokens": 2000},
-                timeout=60,
+                json={"model": model_id, "messages": messages, "max_tokens": 3200, **extra},
+                timeout=75,
             )
             r.raise_for_status()
             choices = r.json().get("choices") or []
             if choices:
-                txt = str(choices[0].get("message", {}).get("content") or "").strip()
+                raw_txt = str(choices[0].get("message", {}).get("content") or "")
+                txt = re.sub(r"<think>[\s\S]*?</think>", "", raw_txt).strip()
                 if txt:
-                    print(f"✅ 已透過免費 Groq ({model_id}) 生成食品加工小知識！", flush=True)
+                    print(f"✅ 已透過免費 Groq ({model_id}) 生成食品加工小知識（消耗 0 Cloudflare Neurons）！", flush=True)
                     return txt
         except Exception as exc:
             last_err = exc
+            print(f"⚠️ Groq ({model_id}) 暫時不可用：{exc}", file=sys.stderr)
     raise RuntimeError(f"Groq 失敗：{last_err}")
 
 
 def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str) -> str:
-    """優先 Cloudflare → 免費 Groq 70B → Gemini。"""
+    """優先免費 Groq（省 Cloudflare Neurons 給 Flux）→ Cloudflare → Gemini。"""
+    groq_err: Exception | None = None
+    if os.getenv("GROQ_API_KEY", "").strip():
+        try:
+            return call_groq_free_llm(system_instruction, user_prompt)
+        except Exception as exc:
+            groq_err = exc
+            print(f"⚠️ Groq 免費通道暫時異常，自動切換 Cloudflare：{exc}", file=sys.stderr)
+
     cf_err: Exception | None = None
     if os.getenv("CF_ACCOUNT_ID", "").strip() and os.getenv("CF_API_TOKEN", "").strip():
         models = [CF_TEXT_MODEL] if CF_TEXT_MODEL == CF_LIGHT_MODEL else [CF_TEXT_MODEL, CF_LIGHT_MODEL]
@@ -417,18 +432,10 @@ def call_free_text_llm(client: Any, system_instruction: str, user_prompt: str) -
                 if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
                     break
 
-    groq_err: Exception | None = None
-    if os.getenv("GROQ_API_KEY", "").strip():
-        try:
-            return call_groq_free_llm(system_instruction, user_prompt)
-        except Exception as exc:
-            groq_err = exc
-            print(f"⚠️ Groq 備援失敗：{exc}", file=sys.stderr)
-
     if os.getenv("GEMINI_API_KEY", "").strip():
         return call_gemini_rest_json(system_instruction, user_prompt)
 
-    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; Groq: {groq_err}）。")
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Groq: {groq_err}; Cloudflare: {cf_err}）。")
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:

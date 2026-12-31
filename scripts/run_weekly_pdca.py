@@ -294,10 +294,36 @@ def collect_github_reliability() -> dict[str, Any]:
 
 
 def call_cloudflare_70b(prompt: str, max_tokens: int = 2000) -> str:
+    """優先使用免費 Groq（消耗 0 Cloudflare Neurons），異常時自動切換 Cloudflare 70B。"""
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        for model_id, extra in [
+            ("openai/gpt-oss-120b", {"reasoning_effort": "low"}),
+            ("qwen/qwen3.8-27b", {}),
+            ("openai/gpt-oss-20b", {"reasoning_effort": "low"}),
+        ]:
+            try:
+                gr = requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                    json={"model": model_id, "messages": [{"role": "user", "content": prompt}], "max_tokens": max(max_tokens, 3200), **extra},
+                    timeout=75,
+                )
+                gr.raise_for_status()
+                choices = gr.json().get("choices") or []
+                if choices:
+                    raw_txt = str(choices[0].get("message", {}).get("content") or "")
+                    txt = re.sub(r"<think>[\s\S]*?</think>", "", raw_txt).strip()
+                    if txt:
+                        print(f"✅ 已透過免費 Groq ({model_id}) 完成每週健康 PDCA 分析！", flush=True)
+                        return txt
+            except Exception as exc:
+                print(f"⚠️ Groq ({model_id}) 暫時不可用：{exc}", file=sys.stderr)
+
     acc = os.getenv("CF_ACCOUNT_ID", "").strip()
     tok = os.getenv("CF_API_TOKEN", "").strip()
     if not (acc and tok):
-        raise RuntimeError("缺少 CF_ACCOUNT_ID / CF_API_TOKEN。")
+        raise RuntimeError("缺少 GROQ_API_KEY 與 CF_ACCOUNT_ID / CF_API_TOKEN。")
     r = requests.post(
         f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{CF_TEXT_MODEL}",
         headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
