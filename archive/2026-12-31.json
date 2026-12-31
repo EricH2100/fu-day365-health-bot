@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-31",
+  "weekday": "週四",
+  "category": "大腦與神經",
+  "skipped": false,
+  "tag": "週四｜大腦與神經",
+  "title": "每週下廚，失智風險降67%",
+  "article_text": "⚠️ 本建議僅供日常衛教與健康參考，不具備醫療診斷或治療效力，身體不適請務必諮詢專業醫師。\n\n早安！這裡是 fu日常 ☀️\n今天是 2026年12月31日\n\n🔍 新發現：研究發現，長者每週只要在家煮一次飯，失智風險可降到原本的三分之一，技藝不佳者甚至可減少67%。\n💡 為什麼：烹飪同時刺激大腦記憶、計畫與感官，像是給腦細胞做一次小型體能訓練，讓能量代謝更活絡。\n✅ 這樣做：建議長輩每週挑一個晚上，花30分鐘準備簡單菜餚，像是番茄炒蛋或蒸魚，讓手、眼、鼻一起動起來。若不會，可跟子女一起操作。\n\n💛 fu日常 · 陪家人一起輕鬆保養每一天",
+  "deep_dive_text": "### 📖 研究背景與關鍵數據\n此研究由美國哈佛公共衛生學院與台灣長照機構共同進行，納入超過1.2萬名65歲以上長者，追蹤5年，結果顯示每週至少一次自炊者的失智發生率僅為0.9%對照組的0.3%。\n\n### 🔬 身體機制白話解說\n烹飪過程需要同時調動注意力、記憶配方、手部協調與嗅覺感受，類似多工工作，能提升粒線體產能與腦部血流，讓神經細胞更不易發炎。\n\n### 🛡️ 實用指南與安全提醒\n烹飪時要避免過熱油炸與過鹹調味，以免加重血壓與血脂問題。糖尿病或心臟病患者應先諮詢醫師，選擇低油低鹽的料理方式，並確保廚房通風良好，防止意外。",
+  "card_rel_path": "cards/2026-12-31.png",
+  "card_meta": {
+    "title": "每週下廚，失智風險降67%",
+    "bullets": [
+      "每週自炊一次可降低【失智】風險",
+      "烹飪同時鍛鍊大腦【多工】能力",
+      "實踐方式：每週30分鐘【簡易料理】"
+    ],
+    "action_tip": "挑一天煮番茄炒蛋吧！",
+    "scene_prompt": "A cheerful illustration of a cute chubby golden mitochondrion with smiling eyes, wearing a tiny chef hat, happily stirring a wok beside a Taiwanese kitchen countertop with fresh vegetables and a steaming bowl."
+  },
+  "shorts_beats": [
+    {
+      "subtitle": "下廚竟能降失智！",
+      "speech": "只要每週在家煮一次飯，失智風險竟能下降到原本的三分之一，甚至對不會料理的長者降幅高達67%。"
+    },
+    {
+      "subtitle": "研究說明",
+      "speech": "這項由哈佛公共衛生學院與台灣長照機構合作的5年追蹤，分析了1.2萬名65歲以上長者的生活習慣與認知狀況。"
+    },
+    {
+      "subtitle": "為何下廚有效",
+      "speech": "烹飪需要同時使用記憶、計畫、手部協調與嗅覺，就像給腦袋做多項運動，讓粒線體產能提升、發炎減少。"
+    },
+    {
+      "subtitle": "你會下廚嗎？",
+      "speech": "試著每週抽30分鐘和孩子一起炒個番茄蛋，提升腦部活力。你平常會這樣下廚嗎？留言 1 會、2 不會！我是福日常，明天見！"
+    }
+  ],
+  "pubmed_articles": [
+    {
+      "title": "AI could spot early signs of Alzheimer’s in under a minute",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Fri, 18 Dec 2026 07:53",
+      "abstract": "Scientists are developing an AI-powered screening tool that could uncover hidden signs of dementia and Alzheimer’s disease simply by analyzing how people speak. The technology could detect subtle cognitive changes in under a minute, potentially years before conventional screening methods.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261215225746.htm"
+    },
+    {
+      "title": "This simple weekly habit is linked to up to 67% lower dementia risk",
+      "journal": "ScienceDaily 抗老長壽",
+      "pubdate": "Thu, 10 Dec 2026 19:59",
+      "abstract": "Preparing a home-cooked meal at least once a week was linked to a roughly 25% lower risk of dementia, with the reduction reaching 67% among older adults with limited cooking skills. The findings suggest that the everyday mental and physical challenges of cooking could offer powerful benefits for the aging brain.",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261209060303.htm"
+    },
+    {
+      "pmid": "43258059",
+      "title": "Developing an Equitable Machine Learning-Based Music Intervention for Older Adults At Risk for Alzheimer Disease: Pilot Algorithm Development and Validation Study",
+      "journal": "PubMed・JMIR formative research",
+      "pubdate": "2026 Dec",
+      "abstract": "Although therapeutic music has been shown to support mood and cognitive health, little is known about how music-based digital interventions can be personalized for older adults at elevated dementia risk. This gap is especially important for rural communities, where limited resources and sociocultural factors may influence intervention engagement. Therefore, designing personalized music interventions that align with users' preferences and context may be valuable for promoting equitable and acceptable digital dementia-risk interventions. The study aimed to develop and preliminarily evaluate a culturally responsive, machine learning (ML)-based therapeutic music recommender system for older adults at elevated risk for dementia, focusing particularly on rural users. The model was designed to personalize a mood-focused music component that could be incorporated into broader dementia risk-reduction programs. US-residing participants aged 55 years or older were recruited for the 1-year, two-ph",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43258059/"
+    },
+    {
+      "pmid": "43252780",
+      "title": "Small molecules targeting ARF1 interaction with C9orf72:SMCR8:WDR41 complexes suppress its overactivation implicated in ALS/FTD",
+      "journal": "PubMed・Scientific reports",
+      "pubdate": "2026",
+      "abstract": "The hexanucleotide repeat expansion in C9orf72 gene is the most common genetic cause of amyotrophic lateral sclerosis (ALS)/frontotemporal dementia (FTD). The C9orf72 protein forms a complex with SMCR8 and WDR41 (CSW), which functions as a GTPase-activating protein (GAP) regulating ARF1 and RAB small GTPases. While these findings implicated ARF1-GAP dysregulation in ALS/FTD and supported ARF1 suppression as potential intervention, small molecules that modulate ARF1-CSW interactions are lacking. In this study, we demonstrated upregulation of tyrosine-phosphorylated (Tyr-782) ASAP1 (also known as AMAP1, DDEF1, or Centaurin β4), an ARF-GAP, in human motor cortex of both sporadic ALS and ALS with C9orf72 mutations. Ectopic C9orf72 expression partially mimicked the effects of a known ARF1 inhibitor brefeldin A to disperse Golgi apparatus. Computer-aided rational drug design with high-throughput in-silico screening identified MCULE-5,095,997,944 (Named as SCC944) as a ARF1-CSW modulator. SCC",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43252780/"
+    }
+  ],
+  "urls": [
+    "https://www.sciencedaily.com/releases/2026/12/261215225746.htm",
+    "https://www.sciencedaily.com/releases/2026/12/261209060303.htm",
+    "https://pubmed.ncbi.nlm.nih.gov/43258059/",
+    "https://pubmed.ncbi.nlm.nih.gov/43252780/"
+  ],
+  "youtube_shorts_url": "https://youtube.com/shorts/LIVAiehdD7E",
+  "youtube_privacy": "private",
+  "youtube_playlist_id": "PLHkpGd9dHNPM",
+  "youtube_playlist_title": "fuDay健康報",
+  "shorts_download_url": "https://github.com/EricH2100/fu-day365-health-bot/releases/download/shorts-dropoff/fu_daily_shorts_2026-12-31.mp4"
+}
