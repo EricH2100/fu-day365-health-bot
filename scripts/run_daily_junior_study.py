@@ -344,33 +344,33 @@ def call_gemini_rest_json(system_instruction: str, user_prompt: str) -> str:
     raise RuntimeError(f"Gemini REST 呼叫失敗：{last_err}")
 
 
-def call_github_models_free_llm(system_instruction: str, user_prompt: str) -> str:
-    token = (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
-    if not token:
-        raise RuntimeError("未設定 GITHUB_TOKEN。")
+def call_groq_free_llm(system_instruction: str, user_prompt: str) -> str:
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("未設定 GROQ_API_KEY。")
     messages = []
     if system_instruction:
         messages.append({"role": "system", "content": system_instruction})
     messages.append({"role": "user", "content": user_prompt})
     last_err: Exception | None = None
-    for model_id in ("openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct"):
+    for model_id in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
         try:
             r = requests.post(
-                "https://models.github.ai/inference/chat/completions",
-                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 json={"model": model_id, "messages": messages, "max_tokens": 2000},
-                timeout=75,
+                timeout=60,
             )
             r.raise_for_status()
             choices = r.json().get("choices") or []
             if choices:
                 txt = str(choices[0].get("message", {}).get("content") or "").strip()
                 if txt:
-                    print(f"✅ 已透過免費 GitHub Models ({model_id}) 生成國一各科小知識！", flush=True)
+                    print(f"✅ 已透過免費 Groq ({model_id}) 生成國一各科小知識！", flush=True)
                     return txt
         except Exception as exc:
             last_err = exc
-    raise RuntimeError(f"GitHub Models 失敗：{last_err}")
+    raise RuntimeError(f"Groq 失敗：{last_err}")
 
 
 def call_free_text_llm(system_instruction: str, user_prompt: str) -> str:
@@ -385,16 +385,16 @@ def call_free_text_llm(system_instruction: str, user_prompt: str) -> str:
                 print(f"⚠️ Cloudflare 模型 {cf_model} 暫時不可用：{exc}", file=sys.stderr)
                 if "429" in str(exc) or "10,000 neurons" in str(exc).lower() or "4006" in str(exc):
                     break
-    gh_err: Exception | None = None
-    if (os.getenv("GH_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+    groq_err: Exception | None = None
+    if os.getenv("GROQ_API_KEY", "").strip():
         try:
-            return call_github_models_free_llm(system_instruction, user_prompt)
+            return call_groq_free_llm(system_instruction, user_prompt)
         except Exception as exc:
-            gh_err = exc
-            print(f"⚠️ GitHub Models 備援失敗：{exc}", file=sys.stderr)
+            groq_err = exc
+            print(f"⚠️ Groq 備援失敗：{exc}", file=sys.stderr)
     if os.getenv("GEMINI_API_KEY", "").strip():
         return call_gemini_rest_json(system_instruction, user_prompt)
-    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; GitHub Models: {gh_err}）。")
+    raise RuntimeError(f"雲端文字模型皆無法呼叫（Cloudflare: {cf_err}; Groq: {groq_err}）。")
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
